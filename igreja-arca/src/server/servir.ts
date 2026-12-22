@@ -133,6 +133,16 @@ export async function listarEquipe(ator: Ator | null, ministerioId: string): Pro
   return linhas.map((l) => ({ usuarioId: l.id, nome: l.nome, avatarUrl: urlFoto(l.foto_id), funcao: l.funcao, exemplo: l.exemplo }));
 }
 
+/** Equipes de que a própria pessoa faz parte (inclusive quando a liderança a colocou direto, sem inscrição). */
+export async function minhasEquipes(ator: Ator | null): Promise<{ ministerioId: string; ministerioNome: string; funcao: "voluntario" | "lider" }[]> {
+  const eu = exigirAtor(ator);
+  const linhas = await q<{ id: string; nome: string; funcao: "voluntario" | "lider" }>(
+    "select m.id, m.nome, mm.funcao from ministerio_membros mm join ministerios m on m.id = mm.ministerio_id where mm.usuario_id = $1 and m.ativo order by m.ordem, m.nome",
+    [eu.id],
+  );
+  return linhas.map((l) => ({ ministerioId: l.id, ministerioNome: l.nome, funcao: l.funcao }));
+}
+
 const PROMOVER = "update usuarios set papel = 'voluntario', atualizado_em = now() where id = $1 and papel in ('visitante','membro')";
 
 /** Admin coloca alguém direto na equipe (sem candidatura). */

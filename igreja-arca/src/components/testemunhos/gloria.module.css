@@ -1,0 +1,30 @@
+/* A mão sobe e um arco de luz abre em volta. */
+.botao {
+  position: relative;
+}
+.acesa .mao {
+  animation: erguer 0.7s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.acesa::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--color-dourado);
+  pointer-events: none;
+  animation: abrir 0.75s ease-out both;
+}
+@keyframes erguer {
+  0% { transform: translateY(0) rotate(0); }
+  35% { transform: translateY(-7px) rotate(-12deg) scale(1.22); }
+  65% { transform: translateY(-3px) rotate(9deg) scale(1.1); }
+  100% { transform: none; }
+}
+@keyframes abrir {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.18, 1.55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .acesa .mao, .acesa::before { animation: none; }
+  .acesa::before { display: none; }
+}

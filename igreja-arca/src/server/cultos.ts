@@ -384,7 +384,7 @@ export async function icsDoCulto(cultoId: string, data: string, opcoes: { endere
   return gerarIcs({
     uid: `${culto.id}-${data}`,
     nomeArquivo: `arca-${culto.id}-${data}.ics`,
-    titulo: `${culto.nome} — Igreja Arca`,
+    titulo: `${culto.nome} | Igreja Arca`,
     descricao: `${culto.resumo || "Culto na Igreja Arca."} Arca é casa, Arca é família.${opcoes.url ? ` ${opcoes.url}` : ""}`,
     local: opcoes.endereco ? `Igreja Arca, ${opcoes.endereco}` : "",
     inicio: oc.inicio,

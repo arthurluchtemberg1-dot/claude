@@ -1,0 +1,87 @@
+/* A porta da casa: a imagem nasce dentro de um arco e se abre até tomar a tela. */
+.abrir {
+  animation: abrir-porta 1.5s cubic-bezier(0.7, 0, 0.16, 1) 0.15s both;
+}
+.abrir img,
+.abrir video {
+  animation: aproximar 2.1s cubic-bezier(0.3, 0, 0.1, 1) both;
+}
+.chegar > * {
+  animation: surgir-texto 0.8s var(--ease-casa) both;
+}
+.chegar > :nth-child(1) { animation-delay: 0.75s; }
+.chegar > :nth-child(2) { animation-delay: 0.85s; }
+.chegar > :nth-child(3) { animation-delay: 1s; }
+.chegar > :nth-child(4) { animation-delay: 1.12s; }
+@keyframes abrir-porta {
+  from { clip-path: inset(17% 24% 0% 24% round 60vmax 60vmax 0 0); }
+  to { clip-path: inset(0% 0% 0% 0% round 0); }
+}
+@keyframes aproximar {
+  from { transform: scale(1.12); }
+}
+@keyframes surgir-texto {
+  from { opacity: 0; transform: translateY(1.25rem); }
+}
+
+/* Janelas da semana: o céu na hora de cada culto. */
+.ceu {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.madrugada { background: linear-gradient(to bottom, #14110d 0%, #2b1d12 36%, #4a3222 62%, #b98a4e 88%, #d8c3a5 100%); }
+.manha { background: linear-gradient(to bottom, #d8c3a5 0%, #e7dac4 100%); }
+.tarde { background: linear-gradient(to bottom, #4a3222 0%, #b98a4e 60%, #e7dac4 100%); }
+.noite { background: linear-gradient(to bottom, #14110d 0%, #2b1d12 60%, #4a3222 100%); }
+.astro {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transition: transform 0.9s var(--ease-casa);
+}
+.madrugada .astro { width: 46%; left: 27%; bottom: -19%; background: #e7dac4; box-shadow: 0 0 3.5rem 1.25rem rgb(231 218 196 / 0.45); }
+.manha .astro { width: 34%; left: 33%; top: 24%; background: #b98a4e; box-shadow: 0 0 0 1.1rem rgb(185 138 78 / 0.16), 0 0 0 2.4rem rgb(185 138 78 / 0.09); }
+.tarde .astro { width: 40%; left: 30%; bottom: 14%; background: #faf6ef; }
+.noite .astro { width: 26%; left: 44%; top: 25%; box-shadow: inset -0.7rem -0.35rem 0 0 #e7dac4; transform: rotate(-12deg); }
+.outra .astro { width: 21%; left: 26%; top: 33%; box-shadow: none; background: #e7dac4; }
+.estrelas {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, #faf6ef 0 1px, transparent 1.6px),
+    radial-gradient(circle, #d8c3a5 0 1px, transparent 1.6px),
+    radial-gradient(circle, #e7dac4 0 1.4px, transparent 2px);
+  background-size: 4.7rem 5.9rem, 6.1rem 4.3rem, 8.3rem 9.1rem;
+  background-position: 0.6rem 1.1rem, 2.4rem 3.2rem, 4.9rem 2.2rem;
+  mask-image: linear-gradient(#000 35%, transparent 78%);
+}
+.manha .estrelas,
+.tarde .estrelas { display: none; }
+.janela:hover .madrugada .astro,
+.janela:focus-visible .madrugada .astro { transform: translateY(-34%); }
+.janela:hover .manha .astro,
+.janela:focus-visible .manha .astro { transform: translateY(-16%) scale(1.06); }
+.janela:hover .noite .astro,
+.janela:focus-visible .noite .astro { transform: translateY(-14%) rotate(0); }
+
+/* "Orei por você": uma luz que sai das mãos. */
+.luz {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 2px solid var(--color-dourado);
+  animation: irradiar 1.1s ease-out both;
+  pointer-events: none;
+}
+.luz + .luz { animation-delay: 0.18s; }
+.maos { animation: erguer 0.9s var(--ease-casa) both; }
+@keyframes irradiar {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.18, 1.75); }
+}
+@keyframes erguer {
+  0% { transform: translateY(4px) scale(0.85); }
+  45% { transform: translateY(-5px) scale(1.18); }
+  100% { transform: none; }
+}

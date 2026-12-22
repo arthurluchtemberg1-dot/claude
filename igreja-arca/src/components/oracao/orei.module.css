@@ -1,0 +1,42 @@
+/* Dois arcos se abrem devagar, como quem levanta as mãos. */
+.botao {
+  position: relative;
+  isolation: isolate;
+}
+.agora::before,
+.agora::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 40%;
+  width: 7rem;
+  aspect-ratio: 2 / 1.15;
+  margin-left: -3.5rem;
+  border: 2px solid var(--color-dourado);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  z-index: -1;
+  animation: subir 1.3s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+.agora::after {
+  animation-delay: 0.22s;
+}
+.agora svg {
+  animation: respirar 0.9s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+@keyframes subir {
+  0% { opacity: 0; transform: scale(0.3); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+@keyframes respirar {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.25); opacity: 1; }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agora::before, .agora::after { display: none; }
+  .agora svg { animation: none; }
+}

@@ -252,6 +252,10 @@
 
   /* ---- Janela modal ---- */
   .janela {
+    /* A janela é sempre clara, mesmo quando o botão que a abre está dentro de .tom-escuro. */
+    --c-suave: #68513f;
+    --c-linha: #e0d0b7;
+    --c-anel: #4a3222;
     margin: auto auto 0;
     width: 100%;
     max-width: 100%;

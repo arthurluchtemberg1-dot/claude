@@ -1,0 +1,167 @@
+/* Service worker da Igreja Arca. Servido em /sw.js por src/app/sw.js/route.ts, que troca as marcas __VERSAO__ e __TELAS__.
+ *
+ * O que ele guarda:
+ *  - arquivos do app: /_next/static, /icons, /img e o manifest;
+ *  - telas PÚBLICAS visitadas, sempre em uma cópia anônima: a página é pedida de novo sem cookies
+ *    (credentials: "omit"), então nada de quem está logado pode entrar aqui.
+ * O que ele nunca guarda: /api/, ações do servidor (POST), respostas RSC, /perfil, /notificacoes, /admin e telas de conta.
+ */
+const VERSAO = "__VERSAO__";
+const TELAS = __TELAS__.map(([padrao, item]) => ({ padrao: new RegExp(padrao), item }));
+const PREFIXO = "arca-";
+const ARQUIVOS = `${PREFIXO}arquivos-${VERSAO}`;
+const PAGINAS = `${PREFIXO}paginas-${VERSAO}`;
+const FOTOS = `${PREFIXO}fotos-1`;
+const SEM_INTERNET = "/offline";
+const LIMITE_FOTOS = 70;
+const LIMITE_PAGINAS = 40;
+
+const ehArquivo = (c) => c.startsWith("/_next/static/") || c.startsWith("/icons/") || c === "/manifest.json" || c === "/favicon.ico";
+const ehFoto = (c) => c.startsWith("/img/");
+const ehPublica = (c) => TELAS.some((t) => t.padrao.test(c));
+const exigeMarca = (c) => TELAS.some((t) => t.item && t.padrao.test(c));
+
+async function guardarArquivo(caminho) {
+  const url = new URL(caminho, self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  const nome = ehArquivo(url.pathname) ? ARQUIVOS : ehFoto(url.pathname) ? FOTOS : null;
+  if (!nome) return;
+  const cache = await caches.open(nome);
+  if (await cache.match(url.href)) return;
+  const r = await fetch(url.href, { credentials: "omit" });
+  if (r.status !== 200) return;
+  // O CSS traz as fontes: elas vão junto.
+  if (/\.css$/.test(url.pathname)) {
+    const css = await r.clone().text();
+    const fontes = [...css.matchAll(/url\(["']?([^"')]+\.woff2)["']?\)/g)].map((m) => new URL(m[1], url.href).pathname).filter((f) => !/cyrillic|vietnamese/.test(f));
+    await Promise.allSettled(fontes.map(guardarArquivo));
+  }
+  await cache.put(url.href, r);
+}
+
+async function aparar(nome, limite) {
+  const cache = await caches.open(nome);
+  const chaves = await cache.keys();
+  await Promise.all(chaves.slice(0, Math.max(0, chaves.length - limite)).map((k) => cache.delete(k)));
+}
+
+/** Pede a página sem cookies e guarda a versão de visitante, com os arquivos que ela usa. */
+async function guardarPagina(caminho) {
+  if (caminho !== SEM_INTERNET && !ehPublica(caminho)) return;
+  const r = await fetch(caminho, { credentials: "omit", cache: "no-store", headers: { Accept: "text/html" }, redirect: "manual" });
+  const cache = await caches.open(PAGINAS);
+  if (r.status === 404 || r.status === 410) return void (await cache.delete(caminho));
+  if (r.status !== 200 || !(r.headers.get("content-type") || "").includes("text/html")) return;
+  const html = await r.clone().text();
+  // Conteúdo com id só fica se a própria página autorizar (MARCA_OFFLINE em rotas.ts). Assim, um "não encontrado",
+  // que pode chegar com status 200, ou algo ainda não publicado nunca é guardado.
+  if (exigeMarca(caminho) && !/<meta name="arca-offline" content="guardar"/.test(html)) return void (await cache.delete(caminho));
+  const usados = new Set([...html.matchAll(/\/_next\/static\/[\w./~%@-]+\.(?:js|css|woff2)/g)].map((m) => m[0]));
+  await Promise.allSettled([...usados].map(guardarArquivo));
+  await cache.delete(caminho); // vai para o fim da fila
+  await cache.put(caminho, r);
+  await aparar(PAGINAS, LIMITE_PAGINAS);
+}
+
+async function garantirCasca() {
+  const cache = await caches.open(PAGINAS);
+  if (!(await cache.match(SEM_INTERNET))) await guardarPagina(SEM_INTERNET);
+  await Promise.allSettled(["/manifest.json", "/icons/icon-192.png", "/icons/favicon.svg"].map(guardarArquivo));
+}
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(
+    (async () => {
+      await guardarPagina(SEM_INTERNET);
+      await garantirCasca();
+      // Traz para a versão nova as telas que a pessoa já tinha visitado.
+      const antigas = new Set(["/"]);
+      for (const nome of await caches.keys()) {
+        if (!nome.startsWith(`${PREFIXO}paginas-`) || nome === PAGINAS) continue;
+        for (const req of await (await caches.open(nome)).keys()) antigas.add(new URL(req.url).pathname);
+      }
+      await Promise.allSettled([...antigas].map(guardarPagina));
+    })(),
+  );
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    (async () => {
+      const atuais = new Set([ARQUIVOS, PAGINAS, FOTOS]);
+      await Promise.all((await caches.keys()).filter((n) => n.startsWith(PREFIXO) && !atuais.has(n)).map((n) => caches.delete(n)));
+      if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener("message", (e) => {
+  const m = e.data || {};
+  if (m.tipo === "ATIVAR") self.skipWaiting();
+  if (m.tipo === "LIMPAR_CACHES") {
+    e.waitUntil(
+      (async () => {
+        await Promise.all((await caches.keys()).filter((n) => n.startsWith(PREFIXO)).map((n) => caches.delete(n)));
+        // A tela também apaga os caches; depois disso, só a casca anônima volta, para o app abrir sem internet.
+        await new Promise((r) => setTimeout(r, 1000));
+        await Promise.allSettled([garantirCasca(), guardarPagina("/")]);
+      })(),
+    );
+  }
+  if (m.tipo === "VISITOU" && typeof m.caminho === "string") {
+    const arquivos = Array.isArray(m.arquivos) ? m.arquivos.slice(0, 200) : [];
+    e.waitUntil(
+      (async () => {
+        await Promise.allSettled([garantirCasca(), guardarPagina(m.caminho), ...arquivos.map((a) => guardarArquivo(String(a)))]);
+        await aparar(FOTOS, LIMITE_FOTOS);
+      })(),
+    );
+  }
+});
+
+async function abrirPagina(e, url) {
+  try {
+    return (await e.preloadResponse) || (await fetch(e.request));
+  } catch {
+    const cache = await caches.open(PAGINAS);
+    const guardada = ehPublica(url.pathname) ? await cache.match(url.pathname) : null;
+    return guardada || (await cache.match(SEM_INTERNET)) || new Response("<!doctype html><html lang=pt-BR><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Sem internet | Igreja Arca</title><body style='font-family:Arial,sans-serif;background:#FAF6EF;color:#4A3222;padding:20vh 24px;text-align:center'><h1>A internet deu uma pausa</h1><p>Assim que ela voltar, a casa abre de novo.</p>", { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
+  }
+}
+
+/** Arquivos com nome único e fotos: do aparelho primeiro. */
+async function doAparelho(req, nome) {
+  const cache = await caches.open(nome);
+  const guardado = await cache.match(req.url);
+  if (guardado) return guardado;
+  const r = await fetch(req);
+  if (r.status === 200) cache.put(req.url, r.clone()).catch(() => undefined);
+  return r;
+}
+
+/** Sem internet, uma foto que não foi guardada nesse tamanho pode existir em outro. */
+async function foto(req, url) {
+  try {
+    return await doAparelho(req, FOTOS);
+  } catch (erro) {
+    const base = url.pathname.replace(/(-\d+)?\.\w+$/, "");
+    for (const k of await (await caches.open(FOTOS)).keys()) {
+      if (new URL(k.url).pathname.replace(/(-\d+)?\.\w+$/, "") === base) return (await caches.open(FOTOS)).match(k);
+    }
+    throw erro;
+  }
+}
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  if (req.mode === "navigate") return void e.respondWith(abrirPagina(e, url));
+  if (req.headers.has("RSC") || url.searchParams.has("_rsc")) return;
+  if (url.pathname.startsWith("/_next/static/")) return void e.respondWith(doAparelho(req, ARQUIVOS));
+  if (ehFoto(url.pathname)) return void e.respondWith(foto(req, url));
+  // Ícones e manifest podem mudar sem mudar de nome: internet primeiro.
+  if (ehArquivo(url.pathname)) return void e.respondWith(fetch(req).catch(async () => (await caches.match(req.url)) || Response.error()));
+});

@@ -80,6 +80,7 @@ export interface Tarefa {
   atrasada: boolean;
   concluida: boolean;
   concluidaEm: Date | null;
+  exemplo: boolean;
   criadoEm: Date;
 }
 interface LinhaTarefa {
@@ -93,6 +94,7 @@ interface LinhaTarefa {
   ministerio_nome: string | null;
   prazo: string | null;
   concluida_em: Date | null;
+  exemplo: boolean;
   criado_em: Date;
 }
 const SQL = `select t.*, u.nome as usuario_nome, m.nome as ministerio_nome from tarefas t
@@ -110,6 +112,7 @@ function paraTarefa(l: LinhaTarefa, hoje: string): Tarefa {
     atrasada: !l.concluida_em && !!l.prazo && l.prazo < hoje,
     concluida: !!l.concluida_em,
     concluidaEm: l.concluida_em ? new Date(l.concluida_em) : null,
+    exemplo: l.exemplo,
     criadoEm: new Date(l.criado_em),
   };
 }

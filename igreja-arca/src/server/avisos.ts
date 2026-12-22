@@ -330,7 +330,7 @@ export async function icsDoAviso(ator: Ator | null, id: string, opcoes: { endere
   return gerarIcs({
     uid: `aviso-${a.id}`,
     nomeArquivo: `arca-evento-${dataSP(a.eventoEm)}.ics`,
-    titulo: `${a.titulo} — Igreja Arca`,
+    titulo: `${a.titulo} | Igreja Arca`,
     descricao: `${a.texto}${opcoes.url ? `\n\n${opcoes.url}` : ""}`,
     local: a.local || (opcoes.endereco ? `Igreja Arca, ${opcoes.endereco}` : ""),
     inicio: a.eventoEm,

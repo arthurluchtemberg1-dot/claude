@@ -48,7 +48,7 @@ export const v = {
     z
       .string({ error: `Conte pra gente: ${campo}.` })
       .trim()
-      .min(min, min <= 1 ? `Preencha ${campo}.` : `Escreva um pouco mais em ${campo} (pelo menos ${min} caracteres).`)
+      .min(min, min <= 1 ? `Preencha ${campo}.` : `Escreva um pouco mais (pelo menos ${min} caracteres).`)
       .max(max, `Ficou um pouco longo: ${campo} aceita até ${max} caracteres.`),
   opcional: (max: number) => z.string().trim().max(max, `Este campo aceita até ${max} caracteres.`).optional().default(""),
   telefone: z
