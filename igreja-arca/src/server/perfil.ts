@@ -80,20 +80,17 @@ export interface ProximoPasso {
   /** Já existe um pedido, uma presença ou uma escala em andamento para este passo. */
   emAndamento: boolean;
 }
-const EM_ANDAMENTO: Record<PassoTrilha, string> = {
-  primeiro_culto: "Sua presença já está confirmada. A gente se vê no culto.",
-  conversa_pastoral: "Seu pedido já está com a liderança. Logo alguém fala com você.",
-  batismo: "Seu pedido de batismo já está com a liderança. Que alegria!",
-  ministerio: "Sua inscrição já está com a liderança. Logo alguém te procura.",
-  servir: "Você já está na escala. Obrigado por cuidar da casa.",
-};
 /** O próximo passo na família, a partir da trilha. */
 export function calcularProximoPasso(trilha: PassoDaTrilha[]): ProximoPasso {
-  const p = trilha.find((x) => !x.concluido && !x.emAndamento) ?? trilha.find((x) => !x.concluido);
+  // Servir em um culto depende de já estar em um ministério: antes disso não é o próximo passo de ninguém.
+  const naEquipe = trilha.some((x) => x.passo === "ministerio" && x.concluido);
+  const faltam = trilha.filter((x) => !x.concluido && (x.passo !== "servir" || naEquipe || x.emAndamento));
+  // Nada novo a fazer? Mostra o passo mais adiantado que já está em andamento.
+  const p = faltam.find((x) => !x.emAndamento) ?? faltam.at(-1);
   if (!p) {
     return { tipo: "convidar", titulo: "Trazer alguém para casa", texto: "Você já conhece o caminho. Quem você conhece que precisa de um lugar para pertencer?", link: "/cultos", chamada: "Convidar para um culto", emAndamento: false };
   }
-  return { tipo: p.passo, titulo: p.titulo, texto: p.emAndamento ? EM_ANDAMENTO[p.passo] : p.texto, link: p.link, chamada: p.chamada, emAndamento: p.emAndamento };
+  return { tipo: p.passo, titulo: p.titulo, texto: p.texto, link: p.link, chamada: p.chamada, emAndamento: p.emAndamento };
 }
 export async function meuProximoPasso(ator: Ator | null): Promise<ProximoPasso> {
   return calcularProximoPasso(await minhaTrilha(ator));

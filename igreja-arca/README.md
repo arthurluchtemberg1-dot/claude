@@ -183,17 +183,17 @@ Depois de qualquer troca aqui, publique de novo.
 
 - Com o script: [`scripts/recursos/LEIAME.md`](scripts/recursos/LEIAME.md) explica como gerar os quatro tamanhos de uma vez.
 - À mão: substitua os quatro mantendo os nomes.
-- Em `src/lib/fotos.ts`, ajuste a descrição da imagem (para quem não enxerga) e o corte.
+- Em `src/lib/fotos.ts`, ajuste a descrição da imagem (para quem não enxerga) e o corte: celular, computador e `topo`, usado nos cabeçalhos grandes para o rosto ficar acima do título.
 
 Quem já tem o app recebe as fotos novas junto com a versão nova, quando toca em **Atualizar** ou fecha e abre o app.
 
 **Vídeo da abertura.** Substitua, mantendo os nomes:
 
-- `public/video/10-video-hero-culto-15s.mp4` (celular, 720x1280)
-- `public/video/10-video-hero-culto-15s-desktop.mp4` (computador, 1280x720)
+- `public/video/10-video-hero-culto-15s.mp4` (celular, 720x960). Fica no alto da tela, com o texto entrando por baixo: deixe rostos e braços na metade de cima
+- `public/video/10-video-hero-culto-15s-desktop.mp4` (computador, 1280x720). É o ambiente atrás do texto, desfocado de propósito; a foto nítida do arco é a `01-hero-adoracao-bracos-abertos`
 - as imagens de espera em `public/img`, `10-video-hero-poster` e `10-video-hero-poster-desktop`, cada uma em `.jpg` e `.webp`
 
-Use vídeos curtos, sem som e leves; os atuais têm cerca de 1 MB. Os comandos estão no LEIAME acima.
+Use vídeos curtos, sem som e leves; os atuais têm menos de 1 MB. Os comandos estão no LEIAME acima.
 
 **Logo.** Troque os SVGs e PNGs em `public/icons` e o desenho em `src/components/marca/caminhos.ts`. O melhor é partir do arquivo vetorial original. O passo a passo também está no LEIAME.
 
@@ -314,7 +314,7 @@ Com o banco embutido, pare o `npm run dev` antes de rodar comandos `db:*` ou `ad
 
 ### Testes
 
-`npm test` roda 98 testes em um banco em memória (um deles só roda em Postgres): datas e próximo culto em vários fusos, contas e senhas, limites de acesso, atualização de um banco antigo, tabelas fechadas para a Data API, papéis, pedidos reservados e anônimos, moderação, presença, escalas, CSV, LGPD e remoção dos exemplos. Para rodar contra um Postgres (o banco é apagado e precisa se chamar `arca_teste`; o teste dos papéis do Supabase só roda se o usuário puder criar papéis):
+`npm test` roda 103 testes em um banco em memória (um deles só roda em Postgres): datas e próximo culto em vários fusos, contas e senhas, limites de acesso, atualização de um banco antigo, tabelas fechadas para a Data API, papéis, pedidos reservados e anônimos, moderação, presença, escalas, CSV, LGPD e remoção dos exemplos. Para rodar contra um Postgres (o banco é apagado e precisa se chamar `arca_teste`; o teste dos papéis do Supabase só roda se o usuário puder criar papéis):
 
 ```bash
 ARCA_TESTE_URL=postgres://usuario:senha@localhost:5432/arca_teste npm test

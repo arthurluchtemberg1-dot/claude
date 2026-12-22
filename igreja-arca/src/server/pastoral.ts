@@ -97,7 +97,7 @@ export async function enviarSolicitacao(ator: Ator | null, entrada: unknown): Pr
   );
   if (!novo.length) throw jaRecebido();
   await notificarPapel("admin", { tipo: "pastoral", titulo: ROTULO_TIPO_SOLICITACAO[d.tipo], texto: `${eu.nome} enviou este pedido. Que tal chamar para uma conversa?`, link: `/admin/solicitacoes?tipo=${d.tipo}`, sobreUsuarioId: eu.id }, { exceto: eu.id });
-  await notificar({ usuarioId: eu.id, tipo: "pastoral", titulo: "Recebemos o seu pedido", texto: "A liderança vai falar com você pelo telefone que você deixou. Estamos felizes por este passo.", link: "/perfil", chave: `solicitacao:${id}` });
+  await notificar({ usuarioId: eu.id, tipo: "pastoral", titulo: `Recebemos o seu pedido: ${ROTULO_TIPO_SOLICITACAO[d.tipo]}`, texto: "A liderança vai falar com você pelo telefone que você deixou. Estamos felizes por este passo.", link: "/perfil", chave: `solicitacao:${id}` });
   return { id };
 }
 
@@ -130,7 +130,7 @@ export async function atualizarSolicitacao(ator: Ator | null, entrada: unknown):
     await e.q("update solicitacoes_pastorais set status = $2, anotacao = coalesce($3, anotacao), atualizado_por = $4, atualizado_em = $5 where id = $1", [d.id, status, d.anotacao ?? null, eu.id, new Date()]);
     if (status === s.status) return;
     if (status === "em_conversa") {
-      await notificar({ usuarioId: s.usuario_id, tipo: "pastoral", titulo: "A liderança já está com o seu pedido", texto: `"${ROTULO_TIPO_SOLICITACAO[s.tipo]}": alguém vai falar com você em breve.`, link: "/perfil", chave: `solicitacao-conversa:${d.id}` }, e);
+      await notificar({ usuarioId: s.usuario_id, tipo: "pastoral", titulo: "A liderança já está com o seu pedido", texto: `“${ROTULO_TIPO_SOLICITACAO[s.tipo]}”: alguém vai falar com você em breve.`, link: "/perfil", chave: `solicitacao-conversa:${d.id}` }, e);
     }
     if (status !== "concluido") return;
     const passo: PassoTrilha | null = s.tipo === "batismo" ? "batismo" : s.tipo === "conversa" || s.tipo === "decisao" ? "conversa_pastoral" : null;
@@ -155,6 +155,7 @@ export async function atualizarSolicitacao(ator: Ator | null, entrada: unknown):
 export interface PassoDaTrilha {
   passo: PassoTrilha;
   titulo: string;
+  /** Já traz a etapa real quando o passo está em andamento, e para onde ir para acompanhar. */
   texto: string;
   link: string;
   chamada: string;
@@ -165,11 +166,32 @@ export interface PassoDaTrilha {
   podeDesmarcar: boolean;
 }
 
+const ANDAMENTO: Record<Exclude<PassoTrilha, "ministerio">, { texto: string; link: string; chamada: string }> = {
+  primeiro_culto: { texto: "A sua presença está confirmada. A gente se vê no culto.", link: "/perfil#agenda", chamada: "Ver a minha agenda" },
+  conversa_pastoral: { texto: "O seu pedido está com a liderança. Logo alguém fala com você.", link: "/batismo#conversa", chamada: "Acompanhar o meu pedido" },
+  batismo: { texto: "O seu pedido de batismo está com a liderança. Que alegria!", link: "/batismo#batizar", chamada: "Acompanhar o meu pedido" },
+  servir: { texto: "Você já está na escala. Obrigado por cuidar da casa.", link: "/servir#escala", chamada: "Ver a minha escala" },
+};
+type Inscricao = { ministerio: string; status: "recebida" | "em_conversa" };
+/** O que a tela diz de um passo ainda não concluído. Só fala em escala para quem já está em um ministério. */
+function dizerPasso(passo: PassoTrilha, aberto: boolean, naEquipe: boolean, inscricao: Inscricao | null): Partial<Pick<PassoDaTrilha, "texto" | "link" | "chamada">> {
+  const acompanhar = { link: "/servir#minhas-inscricoes", chamada: "Acompanhar a inscrição" };
+  if (passo === "ministerio") {
+    if (!inscricao) return {};
+    const { ministerio, status } = inscricao;
+    return { ...acompanhar, texto: status === "recebida" ? `A sua inscrição em ${ministerio} foi recebida. Agora alguém da liderança vai te procurar para conversar.` : `A sua inscrição em ${ministerio} está em conversa com a liderança. Falta só a aprovação.` };
+  }
+  if (aberto) return ANDAMENTO[passo];
+  if (passo !== "servir" || naEquipe) return {};
+  if (inscricao) return { ...acompanhar, texto: "Este passo se abre quando a sua inscrição for aprovada e você entrar na equipe." };
+  return { link: "/servir#ministerios", chamada: "Escolher um ministério", texto: "Primeiro você encontra um ministério. Depois, a liderança te coloca na escala de um culto." };
+}
+
 /** Junta o que a pessoa marcou com o que o app já sabe (cultos, batismo, equipe, escalas). */
 export async function minhaTrilha(ator: Ator | null, agora: Date = new Date()): Promise<PassoDaTrilha[]> {
   const eu = exigirAtor(ator);
   const marcados = await q<{ passo: PassoTrilha; origem: string }>("select passo, origem from trilha_passos where usuario_id = $1", [eu.id]);
-  const s = await um<Record<PassoTrilha | "conversa_aberta" | "batismo_aberto" | "inscricao_aberta" | "presenca_futura" | "escala_futura", boolean>>(
+  const s = await um<Record<PassoTrilha | "conversa_aberta" | "batismo_aberto" | "presenca_futura" | "escala_futura", boolean>>(
     `select
        exists (select 1 from presencas where usuario_id = $1 and status = 'confirmada' and inicio_em < $2) as primeiro_culto,
        exists (select 1 from solicitacoes_pastorais where usuario_id = $1 and tipo in ('conversa','decisao') and status = 'concluido') as conversa_pastoral,
@@ -178,23 +200,27 @@ export async function minhaTrilha(ator: Ator | null, agora: Date = new Date()): 
        exists (select 1 from escalas where usuario_id = $1 and status = 'confirmada' and inicio_em < $2) as servir,
        exists (select 1 from solicitacoes_pastorais where usuario_id = $1 and tipo in ('conversa','decisao') and status <> 'concluido') as conversa_aberta,
        exists (select 1 from solicitacoes_pastorais where usuario_id = $1 and tipo = 'batismo' and status <> 'concluido') as batismo_aberto,
-       exists (select 1 from candidaturas where usuario_id = $1 and status in ('recebida','em_conversa')) as inscricao_aberta,
        exists (select 1 from presencas where usuario_id = $1 and status = 'confirmada' and inicio_em >= $2) as presenca_futura,
        exists (select 1 from escalas where usuario_id = $1 and status <> 'recusada' and inicio_em >= $2) as escala_futura`,
     [eu.id, agora],
+  );
+  const inscricao = await um<Inscricao>(
+    "select m.nome as ministerio, c.status from candidaturas c join ministerios m on m.id = c.ministerio_id where c.usuario_id = $1 and c.status in ('recebida','em_conversa') order by (c.status = 'em_conversa') desc, c.criado_em desc limit 1",
+    [eu.id],
   );
   const aberto: Record<PassoTrilha, boolean> = {
     primeiro_culto: !!s?.presenca_futura,
     conversa_pastoral: !!s?.conversa_aberta,
     batismo: !!s?.batismo_aberto,
-    ministerio: !!s?.inscricao_aberta,
+    ministerio: !!inscricao,
     servir: !!s?.escala_futura,
   };
   return PASSOS_TRILHA.map((passo) => {
     const automatico = !!s?.[passo];
     const marcado = marcados.find((m) => m.passo === passo);
     const concluido = automatico || !!marcado;
-    return { passo, ...INFO_PASSO_TRILHA[passo], concluido, emAndamento: !concluido && aberto[passo], podeDesmarcar: !automatico && marcado?.origem === "pessoa" };
+    const emAndamento = !concluido && aberto[passo];
+    return { passo, ...INFO_PASSO_TRILHA[passo], ...(concluido ? {} : dizerPasso(passo, emAndamento, !!s?.ministerio, inscricao)), concluido, emAndamento, podeDesmarcar: !automatico && marcado?.origem === "pessoa" };
   });
 }
 

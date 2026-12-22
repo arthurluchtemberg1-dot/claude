@@ -63,7 +63,7 @@ async function Lista({ eu, b }: { eu: Ator; b: Awaited<Busca> }) {
       <Filtros className="mt-3" rotulo="Papel" valor={papel ?? ""} opcoes={[{ valor: "", rotulo: "Todos os papéis", href: link({ papel: null }) }, ...PAPEIS.map((p) => ({ valor: p, rotulo: ROTULO_PAPEL[p], href: link({ papel: p }) }))]} />
       <p role="status" className="mt-4 text-[0.9375rem] text-suave">
         {plural(total, "pessoa", "pessoas")}
-        {busca && ` com "${busca}"`}. Toque em um nome para ver os detalhes.
+        {busca && ` com “${busca}”`}. Toque em um nome para ver os detalhes.
       </p>
       {itens.length === 0 ? (
         <EstadoVazio icone={SearchX} titulo="Não encontramos ninguém" texto="Tente só o primeiro nome ou parte do telefone." acao={<LinkBotao href="/admin/usuarios">Ver todas as pessoas</LinkBotao>} />

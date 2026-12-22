@@ -40,12 +40,12 @@ export async function criarBancoPglite(pasta?: string): Promise<Banco> {
   return {
     tipo: "pglite",
     q: async <T>(sql: string, params: Parametro[] = []) =>
-      emFila(async () => (await pg.query<T>(sql, params as unknown[])).rows),
+      emFila(async () => (await pg.query<T>(sql, semNulo(params) as unknown[])).rows),
     tx: <T>(fn: (e: Executor) => Promise<T>) =>
       emFila(
         () =>
           pg.transaction(async (t) =>
-            fn({ q: async <R>(sql: string, params: Parametro[] = []) => (await t.query<R>(sql, params as unknown[])).rows }),
+            fn({ q: async <R>(sql: string, params: Parametro[] = []) => (await t.query<R>(sql, semNulo(params) as unknown[])).rows }),
           ) as Promise<T>,
       ),
     exec: async (sql: string) => {
@@ -65,6 +65,9 @@ export function maximoDeConexoes(): number {
   if (Number.isInteger(pedido) && pedido > 0) return pedido;
   return SERVERLESS() ? 3 : 10;
 }
+
+/** O Postgres recusa o caractere nulo (%00 no endereço). Trocado, a busca só não encontra nada e a tela responde 404. */
+const semNulo = (params: Parametro[]): Parametro[] => params.map((p) => (typeof p === "string" && p.includes("\0") ? p.replaceAll("\0", "\uFFFD") : p));
 
 /** Violação de índice único (o mesmo código no Postgres e no PGlite). */
 export function ehDuplicado(e: unknown): boolean {
@@ -88,14 +91,14 @@ export async function criarBancoPostgres(url: string): Promise<Banco> {
   pool.on("error", (e) => console.error("[arca] conexão ociosa do banco caiu:", e.message));
   return {
     tipo: "postgres",
-    q: async <T>(sql: string, params: Parametro[] = []) => (await pool.query(sql, params)).rows as T[],
+    q: async <T>(sql: string, params: Parametro[] = []) => (await pool.query(sql, semNulo(params))).rows as T[],
     tx: async <T>(fn: (e: Executor) => Promise<T>) => {
       const cliente = await pool.connect();
       let quebrada = false;
       try {
         await cliente.query("begin");
         const r = await fn({
-          q: async <R>(sql: string, params: Parametro[] = []) => (await cliente.query(sql, params)).rows as R[],
+          q: async <R>(sql: string, params: Parametro[] = []) => (await cliente.query(sql, semNulo(params))).rows as R[],
         });
         await cliente.query("commit");
         return r;

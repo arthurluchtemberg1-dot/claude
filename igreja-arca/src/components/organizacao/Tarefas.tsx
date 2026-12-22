@@ -55,7 +55,7 @@ export function LinhaTarefa({ t, aoEditar }: { t: Tarefa; aoEditar?: () => void 
             rotulo={`Excluir: ${t.titulo}`}
             disabled={ocupada}
             onClick={async () => {
-              if (await confirmar({ titulo: "Excluir esta tarefa?", texto: `"${t.titulo}" sai da lista de todo mundo.`, confirmar: "Excluir", perigo: true })) excluir.executar({ id: t.id });
+              if (await confirmar({ titulo: "Excluir esta tarefa?", texto: `“${t.titulo}” sai da lista de todo mundo.`, confirmar: "Excluir", perigo: true })) excluir.executar({ id: t.id });
             }}
           />
         </div>

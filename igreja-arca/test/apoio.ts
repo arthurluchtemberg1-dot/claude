@@ -1,9 +1,17 @@
 import { criarBancoPglite, criarBancoPostgres, definirBanco, migrar, novoId, q, type Banco } from "@/lib/db";
 import { semearBase } from "@/lib/db/seed";
 import type { Papel } from "@/lib/dominio";
+import { proximaOcorrencia, somarDias } from "@/lib/tempo";
 import { atorPorId, type Ator } from "@/server/auth";
+import type { Culto } from "@/server/cultos";
 import { ErroApp } from "@/server/erros";
 import { expect } from "vitest";
+
+/** Próxima data em que o culto ainda não começou: durante um culto, `proximaOcorrencia` devolve o que está em andamento. */
+export function dataFutura(culto: Pick<Culto, "diaSemana" | "hora" | "duracaoMin">): string {
+  const { data, inicio } = proximaOcorrencia(culto, new Date());
+  return inicio > new Date() ? data : somarDias(data, 7);
+}
 
 /**
  * Banco limpo para um arquivo de teste. Por padrão, PGlite em memória.

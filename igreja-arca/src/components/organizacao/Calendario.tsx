@@ -16,9 +16,11 @@ function Marca({ tipo, className }: { tipo: ItemCalendario["tipo"]; className?: 
   return <span aria-hidden className={cx("shrink-0", tipo === "culto" ? "h-2.5 w-2 rounded-t-full bg-current" : "size-2 rounded-full bg-dourado", className)} />;
 }
 
-function rotuloDoDia(d: DiaCalendario): string {
+/** O número do dia já está escrito na tela; isto completa a frase para quem ouve: "22 de dezembro, terça-feira, hoje. Culto..." */
+function restoDoDia(d: DiaCalendario): string {
   const itens = d.itens.map((i) => `${i.titulo} às ${horaDoInstante(i.inicio)}`).join(", ");
-  return `${d.hoje ? "Hoje, " : ""}${formatarDataLonga(d.data)}. ${itens || "Nada marcado"}`;
+  const [semana, data] = formatarDataLonga(d.data).split(", ");
+  return ` ${data?.replace(/^\d+ /, "")}, ${semana}${d.hoje ? ", hoje" : ""}. ${itens || "Nada marcado"}`;
 }
 
 /** Use com `key={ano-mes}` para recomeçar a seleção a cada mês. */
@@ -78,7 +80,6 @@ export function Calendario({ mes }: { mes: MesCalendario }) {
                         type="button"
                         aria-pressed={sim}
                         aria-current={d.hoje ? "date" : undefined}
-                        aria-label={rotuloDoDia(d)}
                         onClick={() => setEscolhido(d.data)}
                         className={cx(
                           "flex h-14 w-full flex-col items-center gap-1 rounded-xl pt-1.5 transition-colors md:h-28 md:items-stretch md:rounded-2xl md:p-2.5 md:text-left",
@@ -86,12 +87,13 @@ export function Calendario({ mes }: { mes: MesCalendario }) {
                         )}
                       >
                         <span className={cx("flex size-7 items-center justify-center rounded-full text-base font-bold tabular-nums leading-none", d.hoje && (sim ? "bg-creme text-marrom" : "bg-marrom text-creme"))}>{analisarData(d.data)?.dia}</span>
-                        <span className="flex gap-1 md:hidden">
+                        <span className="sr-only">{restoDoDia(d)}</span>
+                        <span aria-hidden className="flex gap-1 md:hidden">
                           {d.itens.slice(0, 4).map((x) => (
                             <Marca key={x.tipo + x.id} tipo={x.tipo} />
                           ))}
                         </span>
-                        <span className="hidden min-h-0 flex-col gap-1 overflow-hidden md:flex">
+                        <span aria-hidden className="hidden min-h-0 flex-col gap-1 overflow-hidden md:flex">
                           {d.itens.slice(0, 2).map((x) => (
                             <span key={x.tipo + x.id} className="flex items-center gap-1.5 text-[0.8125rem] font-semibold leading-tight">
                               <Marca tipo={x.tipo} />

@@ -419,7 +419,7 @@ export async function escalar(ator: Ator | null, entrada: unknown, agora: Date =
     usuarioId: d.usuarioId,
     tipo: "escala",
     titulo: `Você está na escala: ${m.nome}`,
-    texto: `${culto.nome}, ${formatarDataLonga(d.data)}, às ${formatarHora(culto.hora)}. Você consegue? Confirme pra gente.`,
+    texto: `${culto.nome}, ${formatarDataLonga(d.data)}, às ${formatarHora(culto.hora)}. ${oc.inicio <= agora ? "Já está acontecendo. Obrigado por servir." : "Você consegue? Confirme pra gente."}`,
     link: "/servir#escala",
     chave: `escala:${id}`,
   });

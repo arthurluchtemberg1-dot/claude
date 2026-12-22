@@ -9,6 +9,8 @@ export interface MolduraContaProps {
   foto: NomeFoto;
   titulo: ReactNode;
   texto?: ReactNode;
+  /** Logo abaixo do título, antes do formulário. */
+  antes?: ReactNode;
   children: ReactNode;
 }
 
@@ -16,7 +18,7 @@ export interface MolduraContaProps {
  * Telas de conta. Celular: a foto no alto e o formulário subindo como um arco.
  * Desktop: formulário à esquerda e a foto num grande arco apoiado no chão da página.
  */
-export function MolduraConta({ foto, titulo, texto, children }: MolduraContaProps) {
+export function MolduraConta({ foto, titulo, texto, antes, children }: MolduraContaProps) {
   return (
     <main id="conteudo" tabIndex={-1} className="relative min-h-dvh outline-none lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
       <div className="absolute inset-x-0 top-0 z-10 flex h-16 items-center justify-between px-[clamp(1rem,4.5vw,3rem)] max-lg:text-creme lg:h-24">
@@ -31,10 +33,10 @@ export function MolduraConta({ foto, titulo, texto, children }: MolduraContaProp
         </Link>
       </div>
 
-      <div className="relative h-[33svh] min-h-56 md:h-[44svh] overflow-hidden bg-profundo lg:order-2 lg:h-auto lg:bg-transparent">
+      <div className="relative h-[30svh] min-h-52 md:h-[44svh] overflow-hidden bg-profundo lg:order-2 lg:h-auto lg:bg-transparent">
         <div className="arco-caixa size-full lg:sticky lg:top-0 lg:h-dvh lg:pl-6 lg:pr-[clamp(1.5rem,4vw,4.5rem)] lg:pt-14">
           <div className="relative size-full overflow-hidden lg:rounded-t-[50vw]">
-            <Foto foto={foto} corte="auto" prioridade tamanhos="(min-width: 64rem) 46vw, 100vw" className="lg:object-[var(--pos-m)]!" />
+            <Foto foto={foto} corte="topo" prioridade tamanhos="(min-width: 64rem) 46vw, 100vw" className="lg:object-[var(--pos-m)]!" />
             <span aria-hidden className="absolute inset-0 bg-linear-to-b from-preto/65 via-preto/10 to-profundo/30 lg:from-transparent lg:to-profundo/25" />
           </div>
         </div>
@@ -44,7 +46,8 @@ export function MolduraConta({ foto, titulo, texto, children }: MolduraContaProp
         <div className="mx-auto w-full max-w-[33rem]">
           <h1 className="text-titulo text-marrom">{titulo}</h1>
           {texto && <div className="mt-3.5 text-guia text-suave">{texto}</div>}
-          <div className="mt-8">{children}</div>
+          {antes && <div className="mt-5">{antes}</div>}
+          <div className="mt-7">{children}</div>
         </div>
       </div>
     </main>

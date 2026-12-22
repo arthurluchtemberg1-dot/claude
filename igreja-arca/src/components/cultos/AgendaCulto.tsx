@@ -61,8 +61,8 @@ export function AgendaCulto({ culto, presencas, agora, confirmar, escuro }: { cu
         </div>
       </fieldset>
 
-      <div className="mt-6 grid grid-cols-2 items-center gap-2.5 @min-[31rem]:flex">
-        <BotaoPresenca culto={culto} presencas={presencas} agora={agora} data={oc.data} abrirAoChegar={!!confirmar} variante={escuro ? "claro" : "primario"} className="@max-[31rem]:col-span-2" />
+      <div className="mt-6 grid grid-cols-2 items-center gap-2.5 @max-[17rem]:grid-cols-1 @min-[31rem]:flex">
+        <BotaoPresenca culto={culto} presencas={presencas} agora={agora} data={oc.data} abrirAoChegar={!!confirmar} variante={escuro ? "claro" : "primario"} className="@max-[31rem]:col-span-full" />
         <BotaoCompartilhar texto={textoConvite(culto, oc.data, new Date(ms))} caminho={`/cultos#${culto.id}`} titulo={culto.nome} tituloJanela="Quem você quer trazer?" icone={Send} tamanho="grande" className="@max-[31rem]:px-3!">
           Convidar
         </BotaoCompartilhar>

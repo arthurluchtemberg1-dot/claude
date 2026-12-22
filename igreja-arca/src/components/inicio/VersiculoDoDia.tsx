@@ -4,14 +4,15 @@ import { BotaoCompartilhar } from "@/components/ui/BotaoCompartilhar";
 import { useAgora } from "@/components/ui/ContagemRegressiva";
 import { Foto } from "@/components/ui/Foto";
 import { Recipiente } from "@/components/ui/Texto";
+import type { NomeFoto } from "@/lib/fotos";
 import { versiculoDoDia } from "@/lib/versiculos";
 
 /** Uma palavra por dia, igual para toda a família. */
-export function VersiculoDoDia({ agora }: { agora: Date }) {
+export function VersiculoDoDia({ agora, foto }: { agora: Date; foto: NomeFoto }) {
   const v = versiculoDoDia(new Date(useAgora(agora)));
   return (
     <section aria-labelledby="versiculo-titulo" className="tom-escuro relative isolate overflow-hidden bg-profundo">
-      <Foto foto="maosOracao" corte="auto" decorativa className="absolute inset-0 -z-10 opacity-45" />
+      <Foto foto={foto} corte="auto" decorativa className="absolute inset-0 -z-10 opacity-45" />
       <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-b from-profundo/80 via-profundo/55 to-profundo/90" />
       <Recipiente className="flex min-h-[34rem] flex-col items-center justify-center py-20 text-center sm:min-h-[40rem]">
         <h2 id="versiculo-titulo" className="text-cartao text-areia">

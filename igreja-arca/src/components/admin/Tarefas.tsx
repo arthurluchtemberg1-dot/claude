@@ -106,7 +106,7 @@ export function LinhaTarefa({ tarefa: t, opcoes }: { tarefa: Tarefa; opcoes: Opc
           disabled={excluir.enviando}
           className="text-marrom"
           onClick={async () => {
-            if (await confirmar({ titulo: "Excluir esta tarefa?", texto: `"${t.titulo}" some da lista. Se já foi feita, prefira marcar como concluída.`, confirmar: "Excluir", perigo: true })) excluir.executar({ id: t.id });
+            if (await confirmar({ titulo: "Excluir esta tarefa?", texto: `“${t.titulo}” some da lista. Se já foi feita, prefira marcar como concluída.`, confirmar: "Excluir", perigo: true })) excluir.executar({ id: t.id });
           }}
         />
       </span>

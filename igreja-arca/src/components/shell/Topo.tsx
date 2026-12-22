@@ -86,15 +86,20 @@ export function Topo({ naoLidas }: { naoLidas: number }) {
           {sessao ? (
             <>
               <Sino naoLidas={naoLidas} />
-              <Link href="/perfil" aria-label="Minha conta" className="flex size-11 items-center justify-center rounded-full lg:hidden">
+              <Link href="/perfil" className="flex size-11 items-center justify-center rounded-full lg:hidden">
                 <Avatar nome={sessao.nome} foto={sessao.foto} tamanho="pequeno" />
+                <span className="sr-only">Minha conta</span>
               </Link>
               <div className="hidden lg:block">
                 <Suspenso
                   seta
-                  rotulo={`Sua conta, ${primeiroNome(sessao.nome)}`}
                   classeBotao="flex min-h-11 items-center gap-2 rounded-full pl-1 pr-2.5 transition-colors hover:bg-areia/25"
-                  gatilho={<Avatar nome={sessao.nome} foto={sessao.foto} tamanho="pequeno" />}
+                  gatilho={
+                    <>
+                      <Avatar nome={sessao.nome} foto={sessao.foto} tamanho="pequeno" />
+                      <span className="sr-only">Sua conta, {primeiroNome(sessao.nome)}</span>
+                    </>
+                  }
                 >
                   <div className="flex items-center gap-3 px-3 pb-3.5 pt-2.5">
                     <Avatar nome={sessao.nome} foto={sessao.foto} />

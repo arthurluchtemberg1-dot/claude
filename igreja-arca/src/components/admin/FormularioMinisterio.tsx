@@ -60,7 +60,7 @@ export function FormularioMinisterio({ m }: { m?: Ministerio }) {
       }}
     >
       <CampoTexto rotulo="Nome do ministério" nome="nome" required maxLength={80} defaultValue={m?.nome} erro={campos.nome} />
-      <CampoTexto rotulo="Quem lidera" nome="liderNome" opcional maxLength={120} defaultValue={m?.liderNome === LIDER_PADRAO ? "" : m?.liderNome} placeholder={LIDER_PADRAO} ajuda={`Este nome aparece no app. Em branco, mostramos "${LIDER_PADRAO}".`} erro={campos.liderNome} />
+      <CampoTexto rotulo="Quem lidera" nome="liderNome" opcional maxLength={120} defaultValue={m?.liderNome === LIDER_PADRAO ? "" : m?.liderNome} placeholder={LIDER_PADRAO} ajuda={`Este nome aparece no app. Em branco, mostramos “${LIDER_PADRAO}”.`} erro={campos.liderNome} />
       <CampoTexto rotulo="Em uma frase" nome="resumo" opcional maxLength={240} defaultValue={m?.resumo} erro={campos.resumo} />
       <CampoArea rotulo="O que faz" nome="oQueFaz" opcional rows={4} maxLength={1500} defaultValue={m?.oQueFaz} erro={campos.oQueFaz} />
       <CampoTexto rotulo="Quando serve" nome="quandoServe" opcional maxLength={300} defaultValue={m?.quandoServe} erro={campos.quandoServe} />

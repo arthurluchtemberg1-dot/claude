@@ -18,9 +18,9 @@ Para o `marca.py`, baixe também a Montserrat estática fora do projeto (o app u
 4. Se trocou a foto 01, rode também `marca.py` (imagem de compartilhamento). Se trocou uma foto usada no vídeo, rode `video.py`.
 
 ## Trocar o vídeo
-Quando tiver a gravação do culto, substitua `public/video/10-video-hero-culto-15s.mp4` (vertical, celular) e `10-video-hero-culto-15s-desktop.mp4` (horizontal), mantendo os nomes. Exemplo para o vertical:
+Quando tiver a gravação do culto, substitua `public/video/10-video-hero-culto-15s.mp4` (720x960, celular: rostos e braços na metade de cima, porque o texto entra por baixo) e `10-video-hero-culto-15s-desktop.mp4` (horizontal, com desfoque, porque no computador ele é só o ambiente), mantendo os nomes. Exemplo para o do celular (para o de computador, use 1280:720 e acrescente `,gblur=sigma=9`):
 
-    ffmpeg -i culto.mp4 -t 15 -an -vf "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,format=yuv420p" -c:v libx264 -crf 27 -preset slow -map_metadata -1 -movflags +faststart 10-video-hero-culto-15s.mp4
+    ffmpeg -i culto.mp4 -t 15 -an -vf "scale=720:960:force_original_aspect_ratio=increase,crop=720:960,format=yuv420p" -c:v libx264 -crf 27 -preset slow -map_metadata -1 -movflags +faststart 10-video-hero-culto-15s.mp4
     ffmpeg -i 10-video-hero-culto-15s.mp4 -frames:v 1 -q:v 3 10-video-hero-poster.jpg
     ffmpeg -i 10-video-hero-culto-15s.mp4 -frames:v 1 -quality 80 10-video-hero-poster.webp
 

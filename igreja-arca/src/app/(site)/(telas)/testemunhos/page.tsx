@@ -14,9 +14,9 @@ import { Recipiente } from "@/components/ui/Texto";
 import { CATEGORIAS_TESTEMUNHO, ROTULO_CATEGORIA_TESTEMUNHO, type CategoriaTestemunho } from "@/lib/dominio";
 import { imagemCompartilhamento } from "@/lib/fotos";
 import { atorAtual } from "@/server/sessao";
-import { listarTestemunhos, meusTestemunhos, testemunhoEmDestaque } from "@/server/testemunhos";
+import { estadoDoMural, listarTestemunhos, meusTestemunhos, testemunhoEmDestaque } from "@/server/testemunhos";
 
-const DESCRICAO = "Recomeços, curas, famílias que voltaram para a mesma mesa. Histórias contadas por quem viveu, na Igreja Arca.";
+const DESCRICAO = "Recomeços, curas, famílias que voltaram para a mesma mesa. O mural de testemunhos da Igreja Arca.";
 export const metadata: Metadata = {
   title: "Testemunhos",
   description: DESCRICAO,
@@ -37,6 +37,12 @@ function endereco(p: { categoria?: string | null; busca?: string; pagina?: numbe
   return s ? `/testemunhos?${s}` : "/testemunhos";
 }
 
+const ABERTURA = {
+  real: "Ninguém aqui tem uma vida perfeita. Temos histórias, e elas são contadas por quem viveu.",
+  exemplos: "Ninguém aqui tem uma vida perfeita, e toda história conta. Por enquanto, as do mural são exemplos escritos para mostrar como ele funciona. A primeira de verdade pode ser a sua.",
+  vazio: "Ninguém aqui tem uma vida perfeita, e toda história conta. A primeira deste mural pode ser a sua.",
+};
+
 export default async function Testemunhos({ searchParams }: { searchParams: Parametros }) {
   const p = await searchParams;
   const pedida = um(p.categoria);
@@ -46,10 +52,11 @@ export default async function Testemunhos({ searchParams }: { searchParams: Para
   const filtrando = !!categoria || !!busca;
 
   const eu = await atorAtual();
-  const [paginas, destaque, meus] = await Promise.all([
+  const [paginas, destaque, meus, mural] = await Promise.all([
     Promise.all(Array.from({ length: pagina }, (_, i) => listarTestemunhos(eu, { categoria, busca, pagina: i + 1, porPagina: POR_PAGINA }))),
     filtrando ? null : testemunhoEmDestaque(eu),
     eu ? meusTestemunhos(eu) : [],
+    estadoDoMural(),
   ]);
   const total = paginas[0]?.total ?? 0;
   const temMais = !!paginas.at(-1)?.temMais && pagina < MAX_PAGINAS;
@@ -60,7 +67,7 @@ export default async function Testemunhos({ searchParams }: { searchParams: Para
 
   return (
     <>
-      <CabecalhoPagina forma="trio" fotos={["comunhao", "igreja", "alegria"]} titulo="O que Deus tem feito entre nós" texto="Ninguém aqui tem uma vida perfeita. Temos histórias, e elas são contadas por quem viveu." acoes={<BotaoContar />} />
+      <CabecalhoPagina forma="trio" fotos={["voz", "comunhao", "maosOracao"]} titulo="O que Deus tem feito entre nós" texto={ABERTURA[mural]} acoes={<BotaoContar />} />
 
       {esperando.length > 0 && (
         <Recipiente className="pt-8">

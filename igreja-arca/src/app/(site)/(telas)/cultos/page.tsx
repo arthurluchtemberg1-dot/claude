@@ -32,7 +32,7 @@ export default async function PaginaCultos({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <CabecalhoPagina forma="imersivo" altura="media" foto="louvor" titulo="Tem um lugar guardado pra você" texto="De madrugada, no meio da semana ou no domingo inteiro. Escolha o seu encontro e venha como está.">
+      <CabecalhoPagina forma="imersivo" altura="media" foto="igreja" titulo="Tem um lugar guardado pra você" texto="De madrugada, no meio da semana ou no domingo inteiro. Escolha o seu encontro e venha como está.">
         {cultos.length > 0 && <ProximoCulto cultos={cultos.map(paraTela)} agora={agora} />}
       </CabecalhoPagina>
 

@@ -86,7 +86,7 @@ O conteúdo do modal é desmontado ao fechar (o estado interno zera). No celular
 <FotoArco foto="familia" forma="arco|arco-baixo|janela|livre" proporcao="4/5" veu tamanhos="(min-width: 64rem) 30vw, 90vw" classeCaixa="w-full">texto sobre a foto</FotoArco>
 <div className="relative h-80 overflow-hidden"><Foto foto="igreja" corte="faixa" /></div>
 ```
-`foto`: `hero louvor igreja joelhos voz maosOracao familia comunhao alegria`. `corte`: `retrato` | `faixa` | `auto`. `janela` é o arco com fio dourado (deixe 16px livres em volta). `prioridade` só na foto da primeira dobra; `decorativa` quando a legenda já diz tudo. `fotoChave` do banco: use `fotos[chave as NomeFoto] ?? fotos.igreja`.
+`foto`: `hero louvor igreja joelhos voz maosOracao familia comunhao alegria`. `corte`: `retrato` | `faixa` | `auto` | `topo` (cabeçalho imersivo). Para não repetir foto em uma tela, use `semRepetir` de `@/lib/fotos`. `janela` é o arco com fio dourado (deixe 16px livres em volta). `prioridade` só na foto da primeira dobra; `decorativa` quando a legenda já diz tudo. `fotoChave` do banco: use `fotos[chave as NomeFoto] ?? fotos.igreja`.
 
 ### Estrutura
 - `CabecalhoPagina forma=`: `"imersivo"` (`foto`, `altura="alta|media"`), `"portal"` (`foto`, `invertido`), `"trio"` (`fotos` com três nomes), `"soleira"` (marrom, sem foto), `"simples"`. Comuns: `titulo`, `texto`, `acoes`, `children`. No imersivo e na soleira os botões são `claro` e `contorno`. Sugestão de partida: cultos e oração imersivo; testemunhos trio; servir, batismo e primeira-vez portal; instalar soleira; avisos, organização, perfil, notificações e privacidade simples.

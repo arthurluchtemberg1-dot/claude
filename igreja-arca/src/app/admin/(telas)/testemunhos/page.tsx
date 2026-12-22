@@ -65,7 +65,7 @@ export default async function Testemunhos({ searchParams }: { searchParams: Busc
                       <EyeOff aria-hidden className="size-4" /> no mural sai como anônimo
                     </span>
                   )}
-                  {t.status === "aprovado" && <span className="text-suave">{plural(t.glorias, "\"Glória a Deus\"", "\"Glória a Deus\"")}</span>}
+                  {t.status === "aprovado" && <span className="text-suave">{plural(t.glorias, "“Glória a Deus”", "“Glória a Deus”")}</span>}
                 </p>
               </div>
               <div className={status === "pendente" ? "mt-6" : undefined}>

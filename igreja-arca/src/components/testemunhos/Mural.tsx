@@ -10,8 +10,8 @@ const RITMO: Diagramacao[] = ["abertura", "citacao", "manchete", "soleira", "pal
 
 /** Fotos dos cultos entre as histórias: blocos próprios, sem nome e sem legenda, para nunca parecerem retrato de quem escreveu. */
 const RETRATOS: { foto: NomeFoto; proporcao: string; arco: boolean }[] = [
-  { foto: "maosOracao", proporcao: "4/5", arco: true },
-  { foto: "voz", proporcao: "1/1", arco: false },
+  { foto: "igreja", proporcao: "4/5", arco: true },
+  { foto: "alegria", proporcao: "1/1", arco: false },
   { foto: "familia", proporcao: "3/4", arco: true },
   { foto: "hero", proporcao: "4/3", arco: false },
   { foto: "louvor", proporcao: "3/4", arco: true },

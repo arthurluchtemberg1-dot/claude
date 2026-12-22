@@ -148,6 +148,12 @@ export async function testemunhoEmDestaque(ator: Ator | null): Promise<Testemunh
   return l ? paraPublico(l, ator) : null;
 }
 
+/** O que o mural tem hoje, para a tela não dizer que alguém viveu uma história fictícia. */
+export async function estadoDoMural(): Promise<"vazio" | "exemplos" | "real"> {
+  const r = await um<{ so: boolean | null }>("select bool_and(exemplo) as so from testemunhos where status = 'aprovado'");
+  return r?.so == null ? "vazio" : r.so ? "exemplos" : "real";
+}
+
 /** Leitura completa. Não aprovado: só o próprio autor e o admin conseguem abrir. */
 export async function obterTestemunho(ator: Ator | null, id: string): Promise<Testemunho | null> {
   const l = await um<Linha>(`${SQL} where t.id = $2`, [ator?.id ?? "", id]);
@@ -187,7 +193,7 @@ export async function enviarTestemunho(ator: Ator | null, entrada: unknown): Pro
     if (d.pedidoId) {
       const p = (await e.q<{ status: string; testemunho_id: string | null }>("select status, testemunho_id from pedidos_oracao where id = $1 and autor_id = $2 for update", [d.pedidoId, eu.id]))[0];
       if (!p) throw erros.naoEncontrado("Não encontramos esse pedido de oração entre os seus.");
-      if (p.status !== "respondido") throw erros.invalido("Primeiro marque o pedido como \"Deus respondeu\", depois conte o testemunho.");
+      if (p.status !== "respondido") throw erros.invalido("Primeiro marque o pedido como “Deus respondeu”, depois conte o testemunho.");
       if (p.testemunho_id && (await e.q("select 1 from testemunhos where id = $1 and status <> 'recusado'", [p.testemunho_id])).length) {
         throw erros.conflito("Este pedido já virou testemunho. Glória a Deus!");
       }
@@ -199,7 +205,7 @@ export async function enviarTestemunho(ator: Ator | null, entrada: unknown): Pro
     );
     if (d.pedidoId) await e.q("update pedidos_oracao set testemunho_id = $2 where id = $1", [d.pedidoId, id]);
   });
-  await notificarPapel("admin", { tipo: "moderacao", titulo: "Tem testemunho novo esperando por você", texto: `"${d.titulo}" aguarda aprovação.`, link: "/admin/testemunhos", testemunhoId: id }, { exceto: eu.id });
+  await notificarPapel("admin", { tipo: "moderacao", titulo: "Tem testemunho novo esperando por você", texto: `“${d.titulo}” aguarda aprovação.`, link: "/admin/testemunhos", testemunhoId: id }, { exceto: eu.id });
   return { id };
 }
 
@@ -214,7 +220,7 @@ export async function rascunhoDoPedido(ator: Ator | null, pedidoId: string): Pro
   return {
     titulo: "",
     categoria: "resposta_oracao",
-    historia: `Eu tinha pedido oração por isto: "${p.texto}"${p.resposta_texto ? `\n\n${p.resposta_texto}` : ""}\n\n`,
+    historia: `Eu tinha pedido oração por isto: “${p.texto}”${p.resposta_texto ? `\n\n${p.resposta_texto}` : ""}\n\n`,
     versiculo: "",
     versiculoRef: "",
     anonimo: p.anonimo || p.privado,
@@ -288,7 +294,7 @@ export async function moderarTestemunho(ator: Ator | null, entrada: unknown): Pr
           usuarioId: t.autor_id,
           tipo: "testemunho",
           titulo: "O seu testemunho está no mural",
-          texto: `"${t.titulo}" já pode ser lido pela família. Obrigado por contar o que Deus fez.`,
+          texto: `“${t.titulo}” já pode ser lido pela família. Obrigado por contar o que Deus fez.`,
           link: `/testemunhos/${d.id}`,
           testemunhoId: d.id,
         }
@@ -296,7 +302,7 @@ export async function moderarTestemunho(ator: Ator | null, entrada: unknown): Pr
           usuarioId: t.autor_id,
           tipo: "testemunho",
           titulo: "Vamos conversar sobre o seu testemunho?",
-          texto: d.motivo ? `"${t.titulo}" ainda não foi publicado. Recado da liderança: ${d.motivo}` : `"${t.titulo}" ainda não foi publicado. Procure a liderança, a gente quer te ouvir.`,
+          texto: d.motivo ? `“${t.titulo}” ainda não foi publicado. Recado da liderança: ${d.motivo}` : `“${t.titulo}” ainda não foi publicado. Procure a liderança, a gente quer te ouvir.`,
           link: "/perfil",
           testemunhoId: d.id,
         },

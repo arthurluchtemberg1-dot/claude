@@ -28,11 +28,11 @@ export function ModeracaoTestemunho({ t }: { t: TestemunhoAdmin }) {
   const excluir = useAcao(acaoExcluirTestemunho, { aoSucesso: fechar, toastErro: false });
   const ocupado = moderar.enviando || destacar.enviando || editar.enviando || excluir.enviando;
   const erro = moderar.erro ?? destacar.erro ?? excluir.erro;
-  const zap = linkWhatsapp(t.autorTelefone, `Oi, ${primeiroNome(t.autorNome)}! Aqui é da liderança da Igreja Arca. Li o seu testemunho "${t.titulo}".`);
+  const zap = linkWhatsapp(t.autorTelefone, `Oi, ${primeiroNome(t.autorNome)}! Aqui é da liderança da Igreja Arca. Li o seu testemunho “${t.titulo}”.`);
   const idForm = `f-${t.id}`;
 
   async function apagar() {
-    if (await confirmar({ titulo: "Apagar este testemunho?", texto: `"${t.titulo}" some de vez, com a foto e os "Glória a Deus". Se só quer tirar do mural, use "Tirar do mural".`, confirmar: "Apagar de vez", perigo: true })) excluir.executar({ id: t.id });
+    if (await confirmar({ titulo: "Apagar este testemunho?", texto: `“${t.titulo}” some de vez, com a foto e os “Glória a Deus”. Se só quer tirar do mural, use “Tirar do mural”.`, confirmar: "Apagar de vez", perigo: true })) excluir.executar({ id: t.id });
   }
 
   const acoesLer = (

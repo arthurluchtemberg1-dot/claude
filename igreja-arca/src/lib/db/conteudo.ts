@@ -17,7 +17,7 @@ export const CULTOS = [
     descricao:
       "A cidade ainda dorme quando a gente se encontra. É um culto curto, de oração, Palavra e conversa sincera entre homens que querem começar o dia no lugar certo. Dá tempo de ir direto para o trabalho depois.",
     paraQuem: "Homens de todas as idades. Pai e filho, amigo e vizinho, quem crê há anos e quem só está curioso.",
-    fotoChave: "joelhos",
+    fotoChave: "alegria",
   },
   {
     id: "quinta",
@@ -53,7 +53,7 @@ export const CULTOS = [
     descricao:
       "A gente encerra o domingo adorando juntos. É uma noite de louvor forte, Palavra e oração por quem precisa. Se você passou o dia pensando em vir, venha. Ainda dá tempo.",
     paraQuem: "Todo mundo. Venha só, venha com alguém, venha como você está.",
-    fotoChave: "hero",
+    fotoChave: "louvor",
   },
 ];
 
@@ -218,7 +218,7 @@ export const AVISOS_EXEMPLO: AvisoExemplo[] = [
     texto:
       "Nesta terça, quem puder fica um pouco mais depois do Culto dos Homens. Pão quente, café forte e espaço para falar de vida, trabalho, casamento e fé.\n\nChame aquele amigo que você sabe que está carregando peso sozinho.",
     categoria: "homens",
-    imagemChave: "joelhos",
+    imagemChave: "alegria",
     evento: { diaSemana: 2, minimoDias: 7, hora: "06:30", fim: "07:30" },
   },
   {
@@ -236,7 +236,7 @@ export const AVISOS_EXEMPLO: AvisoExemplo[] = [
     texto:
       "Vamos montar cestas juntos e levar para famílias que estão passando aperto. Arroz, feijão, óleo e leite são o que mais faz falta.\n\nSe não puder vir, deixe a sua doação na recepção em qualquer culto.",
     categoria: "acao_social",
-    imagemChave: "alegria",
+    imagemChave: "hero",
     evento: { diaSemana: 6, minimoDias: 16, hora: "09:00", fim: "12:00" },
   },
   {
@@ -268,7 +268,7 @@ export const TESTEMUNHOS_EXEMPLO: TestemunhoExemplo[] = [
     nome: "Renata",
     titulo: "Sentei na última fileira para poder fugir",
     historia:
-      "Fazia onze anos que eu não entrava numa igreja. Minha irmã insistiu tanto que eu fui, mas fui do meu jeito: cheguei atrasada, sentei na última fileira, perto da porta, com a chave do carro na mão.\n\nNo meio do louvor, uma senhora que eu nunca tinha visto sentou do meu lado. Não perguntou nada. Só dividiu comigo um lencinho, porque eu já estava chorando e nem tinha percebido.\n\nQuando acabou, ela me disse: \"Domingo eu guardo esse lugar pra você\". E guardou. No outro domingo também.\n\nHoje sou eu que fico de olho em quem senta lá atrás com a chave na mão. Eu sei o que aquela chave quer dizer. E sei o que um lugar guardado pode fazer.",
+      "Fazia onze anos que eu não entrava numa igreja. Minha irmã insistiu tanto que eu fui, mas fui do meu jeito: cheguei atrasada, sentei na última fileira, perto da porta, com a chave do carro na mão.\n\nNo meio do louvor, uma senhora que eu nunca tinha visto sentou do meu lado. Não perguntou nada. Só dividiu comigo um lencinho, porque eu já estava chorando e nem tinha percebido.\n\nQuando acabou, ela me disse: “Domingo eu guardo esse lugar pra você”. E guardou. No outro domingo também.\n\nHoje sou eu que fico de olho em quem senta lá atrás com a chave na mão. Eu sei o que aquela chave quer dizer. E sei o que um lugar guardado pode fazer.",
     categoria: "novo_comeco",
     versiculo: "Vocês já não são estrangeiros nem visitantes: são da família de Deus. (paráfrase)",
     versiculoRef: "Efésios 2.19",
@@ -279,7 +279,7 @@ export const TESTEMUNHOS_EXEMPLO: TestemunhoExemplo[] = [
     nome: "Marcos",
     titulo: "Voltamos a jantar na mesma mesa",
     historia:
-      "Meu filho e eu ficamos quase dois anos trocando só o necessário. \"Oi\", \"tchau\", \"deixei dinheiro na geladeira\". Morávamos na mesma casa e éramos dois estranhos.\n\nNuma terça de madrugada, no culto dos homens, alguém orou pelos pais que não sabiam mais pedir perdão. Aquilo me acertou em cheio. Fui trabalhar com um nó na garganta.\n\nNaquela noite bati na porta do quarto dele e disse: \"Eu errei com você. Me perdoa?\". Ele ficou quieto um tempão. Depois perguntou se tinha janta.\n\nFoi a melhor macarronada queimada da minha vida. Não resolveu tudo de uma vez, mas a mesa voltou a ter dois pratos. Agora, terça de madrugada, somos nós dois no carro.",
+      "Meu filho e eu ficamos quase dois anos trocando só o necessário. “Oi”, “tchau”, “deixei dinheiro na geladeira”. Morávamos na mesma casa e éramos dois estranhos.\n\nNuma terça de madrugada, no culto dos homens, alguém orou pelos pais que não sabiam mais pedir perdão. Aquilo me acertou em cheio. Fui trabalhar com um nó na garganta.\n\nNaquela noite bati na porta do quarto dele e disse: “Eu errei com você. Me perdoa?”. Ele ficou quieto um tempão. Depois perguntou se tinha janta.\n\nFoi a melhor macarronada queimada da minha vida. Não resolveu tudo de uma vez, mas a mesa voltou a ter dois pratos. Agora, terça de madrugada, somos nós dois no carro.",
     categoria: "familia_restaurada",
     versiculo: "Ele fará com que o coração dos pais volte para os filhos, e o dos filhos para os pais. (paráfrase)",
     versiculoRef: "Malaquias 4.6",
@@ -289,7 +289,7 @@ export const TESTEMUNHOS_EXEMPLO: TestemunhoExemplo[] = [
     nome: "Joana",
     titulo: "Com 67 anos, desci às águas",
     historia:
-      "Eu sempre achei que já tinha passado da idade. Batismo, pra mim, era coisa de gente nova, com a vida pela frente.\n\nAí a minha neta de oito anos me perguntou: \"Vó, a senhora não vai entrar na água com Jesus?\". Eu fiquei sem resposta. Passei a semana sem resposta.\n\nNo dia, minhas pernas tremiam, e não era de frio. Quando levantei da água, a primeira coisa que ouvi foi a gritaria da minha família. Minha neta pulava como se fosse gol.\n\nSe você está achando que é tarde, eu te digo com a autoridade dos meus cabelos brancos: não é. Eu comecei de novo aos 67.",
+      "Eu sempre achei que já tinha passado da idade. Batismo, pra mim, era coisa de gente nova, com a vida pela frente.\n\nAí a minha neta de oito anos me perguntou: “Vó, a senhora não vai entrar na água com Jesus?”. Eu fiquei sem resposta. Passei a semana sem resposta.\n\nNo dia, minhas pernas tremiam, e não era de frio. Quando levantei da água, a primeira coisa que ouvi foi a gritaria da minha família. Minha neta pulava como se fosse gol.\n\nSe você está achando que é tarde, eu te digo com a autoridade dos meus cabelos brancos: não é. Eu comecei de novo aos 67.",
     categoria: "batismo",
     versiculo: "Quem está unido a Cristo é uma nova pessoa. (paráfrase)",
     versiculoRef: "2 Coríntios 5.17",
@@ -299,7 +299,7 @@ export const TESTEMUNHOS_EXEMPLO: TestemunhoExemplo[] = [
     nome: "",
     titulo: "A semana em que a geladeira ficou vazia",
     historia:
-      "Vou contar sem o meu nome porque ainda me dá vergonha, mas eu preciso contar.\n\nMeu marido perdeu o emprego em março. Em maio, a geladeira tinha água, meio limão e um pote de margarina. Eu não falei pra ninguém. Na igreja, sorria e dizia que estava tudo bem.\n\nNa quinta, na hora da oração, a moça ao meu lado segurou a minha mão e disse: \"Não sei por quê, mas acho que você precisa de ajuda e não vai pedir\". Desabei.\n\nNo sábado tinha compra na minha porta. E um bilhete: \"Família é pra isso\". Duas semanas depois ele começou num serviço novo. Aprendi que Deus manda provisão, sim, e muitas vezes ela vem pelas mãos de alguém que teve coragem de perguntar.",
+      "Vou contar sem o meu nome porque ainda me dá vergonha, mas eu preciso contar.\n\nMeu marido perdeu o emprego em março. Em maio, a geladeira tinha água, meio limão e um pote de margarina. Eu não falei pra ninguém. Na igreja, sorria e dizia que estava tudo bem.\n\nNa quinta, na hora da oração, a moça ao meu lado segurou a minha mão e disse: “Não sei por quê, mas acho que você precisa de ajuda e não vai pedir”. Desabei.\n\nNo sábado tinha compra na minha porta. E um bilhete: “Família é pra isso”. Duas semanas depois ele começou num serviço novo. Aprendi que Deus manda provisão, sim, e muitas vezes ela vem pelas mãos de alguém que teve coragem de perguntar.",
     categoria: "provisao",
     versiculo: "O Senhor é quem cuida de mim como um pastor; nada vai me faltar. (paráfrase)",
     versiculoRef: "Salmos 23.1",
@@ -310,7 +310,7 @@ export const TESTEMUNHOS_EXEMPLO: TestemunhoExemplo[] = [
     nome: "Elias",
     titulo: "Oramos no corredor do hospital",
     historia:
-      "Minha esposa ia operar às sete da manhã. Às cinco e meia eu estava no corredor, sozinho, andando de um lado para o outro. O celular tocou: era o pessoal do culto dos homens, no viva-voz. \"A gente está orando agora. Fica com a gente aí.\"\n\nEu encostei na parede e fiquei. Uns vinte minutos de telefone, homem chorando dos dois lados.\n\nA cirurgia correu bem. Vieram meses de tratamento, com médico, remédio e muita paciência, e a cada exame a família perguntava antes de a gente contar. Este mês ela recebeu alta.\n\nAgradeço a Deus pela cura e pelos médicos. E agradeço porque, naquele corredor, eu não estava sozinho.",
+      "Minha esposa ia operar às sete da manhã. Às cinco e meia eu estava no corredor, sozinho, andando de um lado para o outro. O celular tocou: era o pessoal do culto dos homens, no viva-voz. “A gente está orando agora. Fica com a gente aí.”\n\nEu encostei na parede e fiquei. Uns vinte minutos de telefone, homem chorando dos dois lados.\n\nA cirurgia correu bem. Vieram meses de tratamento, com médico, remédio e muita paciência, e a cada exame a família perguntava antes de a gente contar. Este mês ela recebeu alta.\n\nAgradeço a Deus pela cura e pelos médicos. E agradeço porque, naquele corredor, eu não estava sozinho.",
     categoria: "cura",
     versiculo: "Orem uns pelos outros para serem curados. (paráfrase)",
     versiculoRef: "Tiago 5.16",
@@ -320,7 +320,7 @@ export const TESTEMUNHOS_EXEMPLO: TestemunhoExemplo[] = [
     nome: "",
     titulo: "Meu primeiro domingo inteiro sóbrio",
     historia:
-      "Eu bebia escondido. Garrafa atrás da máquina de lavar, bala de menta no bolso, desculpa na ponta da língua. Todo mundo sabia, menos eu.\n\nCheguei na Arca num domingo à noite depois de uma briga feia em casa. Não lembro da pregação. Lembro que alguém ficou comigo depois que apagaram metade das luzes e me perguntou: \"O que você quer que Jesus faça por você?\". Falei a verdade pela primeira vez.\n\nNão foi mágica. Procurei tratamento, frequento um grupo de apoio, tenho gente da igreja que me liga na sexta à noite, que é a hora ruim. Já tive recaída e já tive braço pra me levantar.\n\nHoje faz sete meses. Minha filha voltou a me pedir para buscá-la na escola. Quem já perdeu isso sabe o tamanho da liberdade de que eu estou falando.",
+      "Eu bebia escondido. Garrafa atrás da máquina de lavar, bala de menta no bolso, desculpa na ponta da língua. Todo mundo sabia, menos eu.\n\nCheguei na Arca num domingo à noite depois de uma briga feia em casa. Não lembro da pregação. Lembro que alguém ficou comigo depois que apagaram metade das luzes e me perguntou: “O que você quer que Jesus faça por você?”. Falei a verdade pela primeira vez.\n\nNão foi mágica. Procurei tratamento, frequento um grupo de apoio, tenho gente da igreja que me liga na sexta à noite, que é a hora ruim. Já tive recaída e já tive braço pra me levantar.\n\nHoje faz sete meses. Minha filha voltou a me pedir para buscá-la na escola. Quem já perdeu isso sabe o tamanho da liberdade de que eu estou falando.",
     categoria: "libertacao",
     versiculo: "Se o Filho libertar vocês, vocês serão livres de verdade. (paráfrase)",
     versiculoRef: "João 8.36",
@@ -331,7 +331,7 @@ export const TESTEMUNHOS_EXEMPLO: TestemunhoExemplo[] = [
     nome: "Priscila",
     titulo: "O caderno de pedidos da minha mãe",
     historia:
-      "Minha mãe anota pedidos de oração num caderno de espiral. Quando mudei para longe, brava com Deus e com o mundo, ela escreveu na primeira linha: \"Que a Pri volte a cantar\".\n\nEu não sabia disso. Só soube seis anos depois, quando voltei para passar o Natal e fui ao culto com ela por educação. No segundo louvor, me peguei cantando. Alto. Olhei para o lado e ela estava com o caderno aberto, riscando uma linha.\n\nEla riscou a linha sem me dizer nada. Só me mostrou em casa, com a data do lado.\n\nSe você está orando por alguém há muito tempo, não arranque a página. Seis anos couberam numa linha.",
+      "Minha mãe anota pedidos de oração num caderno de espiral. Quando mudei para longe, brava com Deus e com o mundo, ela escreveu na primeira linha: “Que a Pri volte a cantar”.\n\nEu não sabia disso. Só soube seis anos depois, quando voltei para passar o Natal e fui ao culto com ela por educação. No segundo louvor, me peguei cantando. Alto. Olhei para o lado e ela estava com o caderno aberto, riscando uma linha.\n\nEla riscou a linha sem me dizer nada. Só me mostrou em casa, com a data do lado.\n\nSe você está orando por alguém há muito tempo, não arranque a página. Seis anos couberam numa linha.",
     categoria: "resposta_oracao",
     versiculo: "Peçam e vocês receberão; procurem e encontrarão. (paráfrase)",
     versiculoRef: "Mateus 7.7",
@@ -341,7 +341,7 @@ export const TESTEMUNHOS_EXEMPLO: TestemunhoExemplo[] = [
     nome: "Wellington",
     titulo: "Cheguei na cidade sem conhecer ninguém",
     historia:
-      "Vim por causa do trabalho. Nas primeiras semanas, a única pessoa que falava meu nome era o moço da padaria.\n\nAchei a Arca pelo Instagram e mandei mensagem perguntando se podia ir de bermuda, porque minhas roupas ainda estavam na mudança. Responderam: \"Pode vir até de pijama\". Fui de bermuda.\n\nNaquele domingo me convidaram para almoçar. Almoço simples, mesa apertada, criança correndo. Fiquei até escurecer.\n\nHoje ajudo a arrumar as cadeiras antes do culto. Parece pouca coisa, mas toda vez que coloco uma cadeira a mais eu penso: essa aqui é para quem ainda não conhece ninguém.",
+      "Vim por causa do trabalho. Nas primeiras semanas, a única pessoa que falava meu nome era o moço da padaria.\n\nAchei a Arca pelo Instagram e mandei mensagem perguntando se podia ir de bermuda, porque minhas roupas ainda estavam na mudança. Responderam: “Pode vir até de pijama”. Fui de bermuda.\n\nNaquele domingo me convidaram para almoçar. Almoço simples, mesa apertada, criança correndo. Fiquei até escurecer.\n\nHoje ajudo a arrumar as cadeiras antes do culto. Parece pouca coisa, mas toda vez que coloco uma cadeira a mais eu penso: essa aqui é para quem ainda não conhece ninguém.",
     categoria: "novo_comeco",
     versiculo: "Deus faz o solitário morar em família. (paráfrase)",
     versiculoRef: "Salmos 68.6",

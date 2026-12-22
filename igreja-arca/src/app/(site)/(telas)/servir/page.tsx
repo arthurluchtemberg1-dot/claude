@@ -50,8 +50,8 @@ export default async function Pagina() {
               Encontrar o meu lugar
             </LinkBotao>
             {participa && (
-              <LinkBotao href="#escala" tamanho="grande" variante="contorno">
-                Ver a minha escala
+              <LinkBotao href={escalas.length + equipes.length ? "#escala" : "#minhas-inscricoes"} tamanho="grande" variante="contorno">
+                {escalas.length + equipes.length ? "Ver a minha escala" : "Acompanhar a minha inscrição"}
               </LinkBotao>
             )}
           </>
@@ -82,7 +82,7 @@ export default async function Pagina() {
         <ol className="grid gap-9 border-y-[1.5px] border-areia py-10 md:grid-cols-3 md:gap-0 md:divide-x-[1.5px] md:divide-areia md:py-12">
           {CAMINHO.map(([titulo, texto], i) => (
             <li key={titulo} className="flex gap-5 md:block md:px-8 md:first:pl-0 md:last:pr-0">
-              <span aria-hidden className="w-9 shrink-0 text-[3.25rem] font-extrabold leading-[0.8] tracking-[-0.06em] text-areia md:mb-5 md:block">
+              <span aria-hidden className="w-9 shrink-0 text-[3.25rem] font-extrabold leading-[0.8] tracking-[-0.06em] text-campo md:mb-5 md:block">
                 {i + 1}
               </span>
               <div>

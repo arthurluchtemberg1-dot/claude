@@ -113,6 +113,7 @@ export function GuiaInstalar() {
           Sem problema. Quando quiser, é só seguir os passos abaixo.
         </p>
       )}
+      <h2 className="sr-only">Passo a passo para instalar</h2>
       <Abas
         rotulo="Escolha o seu aparelho"
         ativa={escolha ?? i?.aparelho ?? "iphone"}

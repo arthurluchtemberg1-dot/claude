@@ -8,15 +8,15 @@ import { Foto, FotoArco } from "@/components/ui/Foto";
 import { Recipiente } from "@/components/ui/Texto";
 import type { NomeFoto } from "@/lib/fotos";
 
-const CAMINHOS: { href: string; titulo: string; texto: string; foto: NomeFoto }[] = [
-  { href: "/oracao", titulo: "Preciso de oração", texto: "Você escreve, a família ora. Pode ser em segredo.", foto: "joelhos" },
-  { href: "/batismo#batizar", titulo: "Quero me batizar", texto: "Declarar que pertence a Jesus, com festa.", foto: "familia" },
-  { href: "/servir", titulo: "Quero servir", texto: "Tem um lugar na casa que combina com você.", foto: "alegria" },
-  { href: "/batismo#membresia", titulo: "Quero fazer parte", texto: "Chamar a Arca de casa e a gente de família.", foto: "comunhao" },
+const CAMINHOS: { href: string; titulo: string; texto: string }[] = [
+  { href: "/oracao", titulo: "Preciso de oração", texto: "Você escreve, a família ora. Pode ser em segredo." },
+  { href: "/batismo#batizar", titulo: "Quero me batizar", texto: "Declarar que pertence a Jesus, com festa." },
+  { href: "/servir", titulo: "Quero servir", texto: "Tem um lugar na casa que combina com você." },
+  { href: "/batismo#membresia", titulo: "Quero fazer parte", texto: "Chamar a Arca de casa e a gente de família." },
 ];
 
 /** Quatro vontades do coração em letras grandes. No computador, a foto acompanha a escolha. */
-export function Atalhos() {
+export function Atalhos({ fotos }: { /** Uma por caminho, na mesma ordem. */ fotos: NomeFoto[] }) {
   const [ativo, setAtivo] = useState(0);
   return (
     <section aria-labelledby="atalhos-titulo" className="py-16 sm:py-24 lg:py-28">
@@ -30,7 +30,7 @@ export function Atalhos() {
               <li key={c.href} className="border-b-[1.5px] border-areia">
                 <Link href={c.href} onMouseEnter={() => setAtivo(i)} onFocus={() => setAtivo(i)} className="group flex items-center gap-4 py-5 sm:gap-6 sm:py-6">
                   <span aria-hidden className="relative h-18 w-14 shrink-0 overflow-hidden rounded-[1.75rem_1.75rem_0.5rem_0.5rem] bg-areia lg:hidden">
-                    <Foto foto={c.foto} decorativa tamanhos="4rem" />
+                    <Foto foto={fotos[i]!} decorativa tamanhos="4rem" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={cx("block text-[clamp(1.5rem,0.9rem+3vw,3.5rem)] font-extrabold leading-[1.02] tracking-[-0.045em] text-marrom transition-[transform,opacity] duration-300 ease-casa", ativo === i ? "lg:translate-x-2" : "lg:opacity-60 lg:group-hover:opacity-100")}>{c.titulo}</span>
@@ -45,8 +45,8 @@ export function Atalhos() {
         <div aria-hidden className="hidden lg:block">
           <div className="relative">
             {CAMINHOS.map((c, i) => (
-              <div key={c.foto} className={cx("transition-opacity duration-500 ease-casa", i > 0 && "absolute inset-0", ativo === i ? "opacity-100" : "opacity-0")}>
-                <FotoArco foto={c.foto} forma="janela" decorativa proporcao="3/4" tamanhos="28rem" />
+              <div key={c.href} className={cx("transition-opacity duration-500 ease-casa", i > 0 && "absolute inset-0", ativo === i ? "opacity-100" : "opacity-0")}>
+                <FotoArco foto={fotos[i]!} forma="janela" decorativa proporcao="3/4" tamanhos="28rem" />
               </div>
             ))}
           </div>

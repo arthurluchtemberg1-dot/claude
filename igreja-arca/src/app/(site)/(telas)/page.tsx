@@ -12,7 +12,8 @@ import { VersiculoDoDia } from "@/components/inicio/VersiculoDoDia";
 import { ConviteInstalar } from "@/components/instalar/ConviteInstalar";
 import { paraTela } from "@/components/cultos/tipos";
 import { primeiroNome } from "@/lib/dominio";
-import { fotos, type NomeFoto } from "@/lib/fotos";
+import { fotos, semRepetir, type NomeFoto } from "@/lib/fotos";
+import { proximoEntre } from "@/lib/tempo";
 import { listarAvisos } from "@/server/avisos";
 import { obterConfig } from "@/server/config";
 import { listarCultosComProxima } from "@/server/cultos";
@@ -41,7 +42,19 @@ export default async function Inicio() {
     presencas: c.minhaPresenca ? [{ data: c.minhaPresenca.data, acompanhantes: c.minhaPresenca.acompanhantes, criancas: c.minhaPresenca.criancas }] : [],
   }));
 
-  const primeiraVez = <PrimeiraVezNaHome duracoes={cultos.map((c) => c.duracaoMin)} destaque={!eu} />;
+  const aviso = avisos[0];
+  const doAviso = aviso && !aviso.fotoUrl && aviso.imagemChave in fotos ? [aviso.imagemChave as NomeFoto] : [];
+  const doCulto = proximoEntre(semana, agora)?.culto.foto;
+  const foto = semRepetir(["hero", ...(doCulto ? [doCulto] : []), ...doAviso], {
+    oracao: ["joelhos", "maosOracao", "comunhao"],
+    primeiraVez: ["comunhao", "familia", "igreja"],
+    batizar: ["familia", "igreja", "alegria"],
+    servir: ["louvor", "voz", "alegria"],
+    familia: ["igreja", "familia", "alegria"],
+    palavra: ["maosOracao", "voz", "alegria"],
+  });
+
+  const primeiraVez = <PrimeiraVezNaHome foto={foto.primeiraVez} duracoes={cultos.map((c) => c.duracaoMin)} destaque={!eu} />;
   const mural = <AvisosRecentes avisos={avisos} />;
   return (
     <>
@@ -50,8 +63,8 @@ export default async function Inicio() {
       {!eu && primeiraVez}
       {semana.length > 0 && <Semana cultos={semana} agora={agora} />}
       {eu && mural}
-      <VersiculoDoDia agora={agora} />
-      <Atalhos />
+      <VersiculoDoDia agora={agora} foto={foto.palavra} />
+      <Atalhos fotos={[foto.oracao, foto.batizar, foto.servir, foto.familia]} />
       <TestemunhoEmDestaque testemunho={testemunho} />
       <PedidosRecentes pedidos={pedidos} agora={agora} />
       {!eu && mural}

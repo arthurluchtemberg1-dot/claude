@@ -3,6 +3,8 @@ import { normalizar, padraoBusca } from "@/lib/busca";
 import { caminhoSeguro } from "@/lib/caminho";
 import { gerarCsv } from "@/lib/csv";
 import { gerarIcs } from "@/lib/ics";
+import { semRepetir } from "@/lib/fotos";
+import { haQuantoTempo } from "@/lib/tempo";
 import { versiculoDoDia } from "@/lib/versiculos";
 
 describe("CSV", () => {
@@ -44,4 +46,16 @@ it("o versículo do dia muda à meia-noite de São Paulo e é sempre identificad
   const b = versiculoDoDia(new Date("2026-12-22T03:00:00Z"));
   expect(a.referencia).not.toBe(b.referencia);
   expect(b.fonte).toBe("paráfrase livre");
+});
+
+it("um minuto é um minuto, e dois são minutos", () => {
+  const agora = new Date("2026-12-22T12:00:00Z");
+  const ha = (min: number) => haQuantoTempo(new Date(agora.getTime() - min * 60_000), agora);
+  expect([ha(1.6), ha(2)]).toEqual(["há 1 minuto", "há 2 minutos"]);
+});
+
+it("as fotos de uma tela não se repetem enquanto houver outra", () => {
+  const r = semRepetir(["hero", "alegria"], { a: ["alegria", "familia"], b: ["familia", "hero"], c: ["voz"] });
+  expect(r.a).toBe("familia");
+  expect(new Set(["hero", "alegria", ...Object.values(r)]).size).toBe(5);
 });

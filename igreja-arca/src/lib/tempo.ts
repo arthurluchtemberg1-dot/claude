@@ -264,7 +264,7 @@ export function haQuantoTempo(instante: Date | string, agora: Date = new Date())
   const seg = Math.floor((agora.getTime() - d.getTime()) / 1000);
   if (seg < 90) return "agora há pouco";
   const min = Math.floor(seg / 60);
-  if (min < 60) return `há ${min} minutos`;
+  if (min < 60) return min === 1 ? "há 1 minuto" : `há ${min} minutos`;
   const h = Math.floor(min / 60);
   if (h < 24) return h === 1 ? "há 1 hora" : `há ${h} horas`;
   const dias = Math.floor(h / 24);

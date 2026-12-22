@@ -1,5 +1,4 @@
 import { LinkBotao } from "@/components/ui/Botao";
-import { FotoArco } from "@/components/ui/Foto";
 import { Selo, SeloExemplo } from "@/components/ui/Selo";
 import { Recipiente } from "@/components/ui/Texto";
 import { haQuantoTempo } from "@/lib/tempo";
@@ -14,8 +13,6 @@ export function PedidosRecentes({ pedidos, agora }: { pedidos: PedidoOracao[]; a
     <section aria-labelledby="pedidos-titulo" className="py-16 sm:py-24 lg:py-28">
       <Recipiente className="grid gap-x-20 gap-y-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <div className="lg:sticky lg:top-[calc(var(--altura-topo)+2rem)] lg:self-start">
-          <div className="flex items-end gap-6 lg:block">
-            <div>
               <h2 id="pedidos-titulo" className="text-titulo text-marrom">
                 Ninguém ora sozinho aqui
               </h2>
@@ -23,9 +20,6 @@ export function PedidosRecentes({ pedidos, agora }: { pedidos: PedidoOracao[]; a
               <LinkBotao href="/oracao" className="mt-6">
                 Pedir oração
               </LinkBotao>
-            </div>
-            <FotoArco foto="igreja" tamanhos="(min-width: 64rem) 20rem, 34vw" proporcao="3/4" classeCaixa="w-[34%] max-w-44 shrink-0 max-sm:hidden lg:mt-10 lg:w-full lg:max-w-[17rem]" />
-          </div>
         </div>
         {pedidos.length === 0 ? (
           <p className="self-center text-secao text-marrom">Hoje não há pedidos abertos no mural. Se algo pesa no seu coração, conte pra gente.</p>

@@ -65,7 +65,7 @@ export default async function EditarAviso({ params }: { params: Promise<{ id: st
                     <p className="text-[0.9375rem] text-suave">{p.acompanhantes === 0 ? "Vem só" : `Vem com mais ${plural(p.acompanhantes, "pessoa", "pessoas")}`}</p>
                   </div>
                   {p.telefone && <Telefone numero={p.telefone} />}
-                  <BotaoWhatsapp telefone={p.telefone} nome={p.nome} mensagem={`Oi, ${primeiroNome(p.nome)}! Aqui é da Igreja Arca. Que bom que você vem: "${aviso.titulo}".`}>
+                  <BotaoWhatsapp telefone={p.telefone} nome={p.nome} mensagem={`Oi, ${primeiroNome(p.nome)}! Aqui é da Igreja Arca. Que bom que você vem: “${aviso.titulo}”.`}>
                     WhatsApp
                   </BotaoWhatsapp>
                 </li>

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { EscolhaConta } from "@/components/conta/EscolhaConta";
 import { FormularioEntrar } from "@/components/conta/FormularioEntrar";
 import { MolduraConta } from "@/components/conta/MolduraConta";
-import { linkConta, textoDoMotivo } from "@/components/conta/motivos";
-import { LinkBotao } from "@/components/ui/Botao";
+import { textoDoMotivo } from "@/components/conta/motivos";
 import { caminhoSeguro } from "@/lib/caminho";
 import { atorAtual } from "@/server/sessao";
 
@@ -19,15 +19,8 @@ export default async function PaginaEntrar({ searchParams }: { searchParams: Bus
   const motivo = um(p.motivo);
 
   return (
-    <MolduraConta foto="alegria" titulo="Que bom que você veio" texto={textoDoMotivo(motivo) ?? "Entre para confirmar presença, pedir oração e acompanhar a sua caminhada."}>
+    <MolduraConta foto="hero" titulo="Que bom que você veio" texto={textoDoMotivo(motivo) ?? "Entre para confirmar presença, pedir oração e acompanhar a sua caminhada."} antes={<EscolhaConta atual="/entrar" voltar={destino} motivo={motivo} />}>
       <FormularioEntrar destino={destino} />
-      <div className="mt-9 border-t border-areia pt-7">
-        <p className="text-cartao">Ainda não tem conta?</p>
-        <p className="mt-1 text-suave">Tem um lugar pra você aqui. Leva uns dois minutos.</p>
-        <LinkBotao href={linkConta("/cadastro", destino, motivo)} variante="suave" tamanho="grande" largo className="mt-4">
-          Criar minha conta
-        </LinkBotao>
-      </div>
     </MolduraConta>
   );
 }

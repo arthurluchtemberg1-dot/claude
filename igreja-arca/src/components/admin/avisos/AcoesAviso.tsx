@@ -32,7 +32,7 @@ export function AcoesAviso({ id, titulo, fixado, interessados, soExcluir }: { id
         icone={Trash2}
         carregando={excluir.enviando}
         onClick={async () => {
-          const texto = interessados > 0 ? `"${titulo}" sai do mural e a lista de ${interessados === 1 ? "1 pessoa confirmada" : `${interessados} pessoas confirmadas`} se perde. Não dá para desfazer.` : `"${titulo}" sai do mural de vez. Não dá para desfazer.`;
+          const texto = interessados > 0 ? `“${titulo}” sai do mural e a lista de ${interessados === 1 ? "1 pessoa confirmada" : `${interessados} pessoas confirmadas`} se perde. Não dá para desfazer.` : `“${titulo}” sai do mural de vez. Não dá para desfazer.`;
           if (await confirmar({ titulo: "Excluir este aviso?", texto, confirmar: "Excluir aviso", perigo: true })) excluir.executar({ id });
         }}
       >

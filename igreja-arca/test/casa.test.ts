@@ -13,7 +13,7 @@ import { calendarioDoMes, concluirTarefa, excluirTarefa, listarTarefas, minhasTa
 import { atualizarSolicitacao, enviarSolicitacao, listarSolicitacoes, marcarPasso, minhasSolicitacoes, minhaTrilha } from "@/server/pastoral";
 import { meuPerfil, meuProximoPasso } from "@/server/perfil";
 import { atualizarCandidatura, candidatar, escalar, listarCandidaturas, listarEquipe, listarEscalas, minhasCandidaturas, minhasEscalas, removerDaEscala, responderEscala, salvarMinisterio } from "@/server/servir";
-import { bancoDeTeste, ctx, falha, pessoa, recarregar } from "./apoio";
+import { bancoDeTeste, ctx, dataFutura, falha, pessoa, recarregar } from "./apoio";
 
 let banco: Banco;
 let admin: Ator, lider: Ator, membro: Ator, visitante: Ator;
@@ -26,7 +26,9 @@ beforeAll(async () => {
 });
 afterAll(() => banco.fechar());
 
+/** O culto da vez: pode ser o que está acontecendo agora. */
 const dataDe = async (id: string) => proximaOcorrencia((await obterCulto(id))!, new Date()).data;
+const futuraDe = async (id: string) => dataFutura((await obterCulto(id))!);
 
 it("nasce com os quatro cultos e os oito ministérios", async () => {
   expect((await listarCultos()).map((c) => [c.diaSemana, c.hora])).toEqual([[2, "05:30"], [4, "20:00"], [0, "10:00"], [0, "20:00"]]);
@@ -62,7 +64,7 @@ describe("presença", () => {
     await falha(confirmarPresenca(membro, { cultoId: "nao-existe", data }), "nao_encontrado");
   });
   it("mudança de horário acompanha quem confirmou; mudança de dia desmarca e avisa", async () => {
-    const data = await dataDe("domingo-noite");
+    const data = await futuraDe("domingo-noite");
     await confirmarPresenca(membro, { cultoId: "domingo-noite", data });
     const c = (await obterCulto("domingo-noite"))!;
     await falha(atualizarCulto(lider, { ...c, hora: "19:00" }), "sem_permissao");
@@ -134,7 +136,7 @@ describe("servir", () => {
     await falha(candidatar(p, inscricao), "conflito");
     for (const quem of [p, lider]) await falha(listarCandidaturas(quem), "sem_permissao");
     expect((await listarCandidaturas(admin))[0]?.disponibilidadeTexto).toBe("Culto da Manhã, Sábado à tarde");
-    const data = await dataDe("domingo-manha");
+    const data = await futuraDe("domingo-manha");
     const vaga = { cultoId: "domingo-manha", data, ministerioId: "midia", usuarioId: p.id, funcao: "Câmera 1" };
     await falha(escalar(lider, vaga), "invalido"); // ainda não é da equipe
     await falha(atualizarCandidatura(lider, { id, status: "aprovada" }), "sem_permissao");
@@ -150,7 +152,7 @@ describe("servir", () => {
     await falha(responderEscala(membro, { id: e.id, resposta: "confirmada" }), "nao_encontrado");
     await responderEscala(p, { id: e.id, resposta: "confirmada" });
     expect((await minhasEscalas(p))[0]).toMatchObject({ status: "confirmada", funcao: "Câmera 1" });
-    const daquele = async (quem: Ator | null) => (await listarEscalas(quem)).find((x) => x.culto.id === "domingo-manha")!.equipes.find((x) => x.ministerio.id === "midia")!;
+    const daquele = async (quem: Ator | null) => (await listarEscalas(quem)).find((x) => x.culto.id === "domingo-manha" && x.ocorrencia.data === data)!.equipes.find((x) => x.ministerio.id === "midia")!;
     expect(await daquele(membro)).toMatchObject({ total: 1, pessoas: [{ nome: "Caio Câmera" }] });
     for (const quem of [null, visitante]) expect(await daquele(quem)).toMatchObject({ total: 1, pessoas: [] });
     await responderEscala(p, { id: e.id, resposta: "recusada" });
@@ -188,6 +190,24 @@ describe("pastoral e trilha", () => {
     expect((await meuProximoPasso(p)).tipo).toBe("conversa_pastoral");
     await marcarPasso(p, { passo: "primeiro_culto", concluido: false });
     expect((await meuPerfil(p)).trilha[0]?.concluido).toBe(false);
+  });
+});
+
+describe("próximo passo", () => {
+  it("inscrição só recebida não vira escala, e cada recado diz qual pedido chegou", async () => {
+    const p = await pessoa("membro", "Nina Nova");
+    const base = { disponibilidade: ["quinta"], motivo: "Quero ajudar", telefone: "11912345678" };
+    await candidatar(p, { ...base, ministerioId: "louvor" });
+    await enviarSolicitacao(p, { tipo: "batismo", telefone: "11912345678" });
+    await enviarSolicitacao(p, { tipo: "membresia", telefone: "11912345678" });
+    const { proximoPasso, trilha } = await meuPerfil(p);
+    expect(JSON.stringify([proximoPasso, trilha])).not.toMatch(/Ver minha escala|Ver a minha escala/);
+    const titulos = (await listarNotificacoes(p)).filter((n) => n.titulo.startsWith("Recebemos o seu pedido")).map((n) => n.titulo);
+    expect(titulos).toHaveLength(2);
+    expect(new Set(titulos).size).toBe(2);
+  });
+  it("id com caractere nulo é só um id que não existe", async () => {
+    expect(await obterCulto("quinta\0")).toBeNull();
   });
 });
 

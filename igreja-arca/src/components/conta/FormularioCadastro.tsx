@@ -36,7 +36,7 @@ function conferirPrimeira(d: FormData): Erros {
   return e;
 }
 
-export function FormularioCadastro({ destino, ministerios, hoje, linkEntrar }: { destino: string; ministerios: Opcao[]; hoje: string; linkEntrar: string }) {
+export function FormularioCadastro({ destino, ministerios, hoje}: { destino: string; ministerios: Opcao[]; hoje: string }) {
   const router = useRouter();
   const [parte, setParte] = useState<1 | 2>(1);
   const [locais, setLocais] = useState<Erros>({});
@@ -157,12 +157,6 @@ export function FormularioCadastro({ destino, ministerios, hoje, linkEntrar }: {
           {parte === 1 ? "Continuar" : enviando ? "Criando a sua conta..." : "Criar minha conta"}
         </Botao>
       </div>
-      <p className="mt-6 text-center">
-        Já tem conta?{" "}
-        <Link href={linkEntrar} className="inline-flex min-h-11 items-center font-semibold text-marrom underline decoration-dourado decoration-2 underline-offset-4">
-          Entrar
-        </Link>
-      </p>
     </Formulario>
   );
 }

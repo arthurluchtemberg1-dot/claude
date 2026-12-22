@@ -1,10 +1,14 @@
 import "server-only";
 import { cache } from "react";
 import { numerosDaCasa } from "@/server/admin";
-import { atorAtual } from "@/server/sessao";
+import { atorAtual, exigirPapelNaPagina } from "@/server/sessao";
+import { filaDeHoje } from "./fila";
 
 /** Os números da casa, uma vez por requisição (menu e tela "Hoje" usam os mesmos). */
 export const numerosDoPainel = cache(async () => numerosDaCasa(await atorAtual()));
+
+/** O que espera pela liderança, uma vez por requisição: menu e tela "Hoje" contam a mesma coisa. */
+export const filaDoPainel = cache(async () => filaDeHoje(await exigirPapelNaPagina("admin", "/admin"), new Date()));
 
 /** Lê `?chave=` só quando o valor está na lista permitida. */
 export function escolha<T extends string>(valor: string | string[] | undefined, opcoes: readonly T[]): T | null {

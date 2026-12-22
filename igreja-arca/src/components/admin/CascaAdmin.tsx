@@ -26,17 +26,17 @@ function Coluna({ pendencias }: { pendencias: Pendencias }) {
   const caminho = usePathname();
   const { sair, saindo } = useSair();
   return (
-    <aside className="tom-escuro fixed inset-y-0 left-0 z-40 hidden w-[17.5rem] flex-col overflow-y-auto bg-profundo pb-5 lg:flex">
-      <Link href="/admin" className="mx-5 mt-6 flex min-h-12 items-center gap-3 rounded-xl">
+    <aside className="tom-escuro fixed inset-y-0 left-0 z-40 hidden w-[17.5rem] flex-col bg-profundo pb-4 lg:flex">
+      <Link href="/admin" className="mx-5 mt-6 flex [@media(max-height:60rem)]:mt-4 min-h-12 items-center gap-3 rounded-xl">
         <LogoSimbolo variante="clara" decorativa className="h-12 w-auto" />
         <span className="font-bold leading-tight tracking-[-0.02em]">
           Igreja Arca
           <span className="block text-[0.9375rem] font-medium text-suave">Painel da liderança</span>
         </span>
       </Link>
-      <nav aria-label="Painel" className="mt-6 flex-1 pl-4">
+      <nav aria-label="Painel" className="mt-6 min-h-0 flex-1 overflow-y-auto pt-1 [@media(max-height:60rem)]:mt-3 pl-4">
         {GRUPOS.map((g) => (
-          <div key={g.titulo} className="mb-4">
+          <div key={g.titulo} className="mb-4 [@media(max-height:60rem)]:mb-2">
             {g.titulo && <p className="mb-1 px-4 text-[0.875rem] text-suave">{g.titulo}</p>}
             <ul>
               {g.itens.map((i) => {
@@ -46,11 +46,11 @@ function Coluna({ pendencias }: { pendencias: Pendencias }) {
                     <Link
                       href={i.href}
                       aria-current={ativo ? "page" : undefined}
-                      className={cx("flex min-h-11 items-center gap-3 rounded-l-full pl-4 pr-5 text-[0.9375rem] font-semibold transition-colors focus-visible:-outline-offset-3", ativo ? "bg-creme text-profundo focus-visible:outline-marrom" : "hover:bg-marrom")}
+                      className={cx("flex min-h-11 [@media(max-height:60rem)]:min-h-10 items-center gap-3 rounded-l-full pl-4 pr-5 text-[0.9375rem] font-semibold transition-colors focus-visible:-outline-offset-3", ativo ? "bg-creme text-profundo focus-visible:outline-marrom" : "hover:bg-marrom")}
                     >
                       <i.icone aria-hidden className={cx("size-5 shrink-0", !ativo && "text-areia")} strokeWidth={1.8} />
                       <span className="flex-1">{i.rotulo}</span>
-                      <Conta n={i.conta?.(pendencias) ?? 0} />
+                      <Conta n={pendencias[i.href] ?? 0} />
                     </Link>
                   </li>
                 );
@@ -59,13 +59,13 @@ function Coluna({ pendencias }: { pendencias: Pendencias }) {
           </div>
         ))}
       </nav>
-      <div className="mx-3 border-t border-linha pt-3 text-[0.9375rem]">
-        <Link href="/" className="flex min-h-11 items-center gap-3.5 rounded-campo px-3 font-semibold transition-colors hover:bg-marrom">
+      <div className="mx-3 shrink-0 border-t border-linha pt-3 text-[0.9375rem]">
+        <Link href="/" className="flex min-h-11 [@media(max-height:60rem)]:min-h-10 items-center gap-3.5 rounded-campo px-3 font-semibold transition-colors hover:bg-marrom">
           <ArrowUpRight aria-hidden className="size-5 w-6" strokeWidth={1.8} />
           Ver o app da família
         </Link>
-        <ControleFonte className="min-h-11!" />
-        <button type="button" onClick={sair} disabled={saindo} className="flex min-h-11 w-full items-center gap-3.5 rounded-campo px-3 text-left font-semibold transition-colors hover:bg-marrom">
+        <ControleFonte className="min-h-11! [@media(max-height:60rem)]:min-h-10!" />
+        <button type="button" onClick={sair} disabled={saindo} className="flex min-h-11 [@media(max-height:60rem)]:min-h-10 w-full items-center gap-3.5 rounded-campo px-3 text-left font-semibold transition-colors hover:bg-marrom">
           <LogOut aria-hidden className="size-5 w-6" strokeWidth={1.8} />
           {saindo ? "Saindo..." : "Sair"}
         </button>
@@ -79,7 +79,7 @@ function ItemBarra({ item, ativo, pendencias }: { item: SecaoAdmin; ativo: boole
     <Link href={item.href} aria-current={ativo ? "page" : undefined} className={cx(CLASSE_BARRA, !ativo && "text-areia")}>
       <span className={cx(CLASSE_ICONE, ativo && "bg-creme text-profundo")}>
         <item.icone aria-hidden className="size-[22px]" strokeWidth={1.8} />
-        <Conta n={item.conta?.(pendencias) ?? 0} className="absolute -right-2 -top-1 h-5! min-w-5! text-[11px]!" />
+        <Conta n={pendencias[item.href] ?? 0} className="absolute -right-2 -top-1 h-5! min-w-5! text-[11px]!" />
       </span>
       {item.curto ?? item.rotulo}
     </Link>
@@ -96,7 +96,7 @@ function Celular({ pendencias }: { pendencias: Pendencias }) {
   const itens = GRUPOS.flatMap((g) => g.itens);
   const naBarra = NA_BARRA.map((i) => i.href);
   const outros = itens.filter((i) => !naBarra.includes(i.href));
-  const total = outros.reduce((s, i) => s + (i.conta?.(pendencias) ?? 0), 0);
+  const total = outros.reduce((s, i) => s + (pendencias[i.href] ?? 0), 0);
   const emOutro = outros.some((i) => secaoAtiva(caminho, i.href));
 
   return (
@@ -137,7 +137,7 @@ function Celular({ pendencias }: { pendencias: Pendencias }) {
                     <span className="block font-semibold leading-snug">{i.rotulo}</span>
                     <span className="block text-[0.9375rem] leading-snug text-suave">{i.texto}</span>
                   </span>
-                  <Conta n={i.conta?.(pendencias) ?? 0} />
+                  <Conta n={pendencias[i.href] ?? 0} />
                 </Link>
               </li>
             ))}

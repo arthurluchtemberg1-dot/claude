@@ -12,7 +12,7 @@ export default async function PaginaRedefinir({ searchParams }: { searchParams: 
 
   if (!(await tokenRedefinicaoValido(token))) {
     return (
-      <MolduraConta foto="igreja" titulo="Este link não vale mais" texto="Ele já foi usado ou passou do prazo de uma hora. Peça outro, é rapidinho.">
+      <MolduraConta foto="maosOracao" titulo="Este link não vale mais" texto="Ele já foi usado ou passou do prazo de uma hora. Peça outro, é rapidinho.">
         <div className="flex flex-wrap gap-3">
           <LinkBotao href="/recuperar-senha">Pedir um link novo</LinkBotao>
           <LinkBotao href="/entrar" variante="contorno">
@@ -23,7 +23,7 @@ export default async function PaginaRedefinir({ searchParams }: { searchParams: 
     );
   }
   return (
-    <MolduraConta foto="igreja" titulo="Escolha uma senha nova" texto="Depois disso, você entra de novo nos seus aparelhos com ela.">
+    <MolduraConta foto="maosOracao" titulo="Escolha uma senha nova" texto="Depois disso, você entra de novo nos seus aparelhos com ela.">
       <FormularioRedefinir token={token} />
     </MolduraConta>
   );

@@ -16,7 +16,7 @@ import { ADMIN, CAMINHADA, CASA, estaEm, PERFIL, PRINCIPAIS } from "./navegacao"
 import { useSair } from "./useSair";
 
 // Letras em px de propósito: seis itens cabem em 360px; com "Letras maiores" crescem onde há espaço.
-const CLASSE = "flex min-w-12 flex-auto flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold leading-tight tracking-[-0.02em] min-[400px]:fonte-maior:text-[12px]";
+const CLASSE = "flex min-w-[44px] flex-auto flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold leading-tight tracking-[-0.02em] min-[400px]:fonte-maior:text-[12px]";
 
 function Icone({ ativo, children }: { ativo: boolean; children: React.ReactNode }) {
   return <span className={cx("flex h-8 w-11 items-end justify-center rounded-t-full rounded-b-lg pb-1 transition-colors duration-300", ativo && "bg-marrom text-creme")}>{children}</span>;
@@ -33,7 +33,7 @@ export function BarraInferior() {
   return (
     <>
       <nav aria-label="Principal" className="barra-inferior fixed inset-x-0 bottom-0 z-40 border-t border-bege bg-creme pb-seguro shadow-[0_-10px_30px_-18px_rgb(43_29_18/0.35)] lg:hidden">
-        <div className="mx-auto flex h-(--altura-barra) max-w-xl items-stretch px-1">
+        <div className="mx-auto flex h-(--altura-barra) max-w-xl items-stretch px-[4px]">
           {PRINCIPAIS.map((i) => {
             const ativo = estaEm(caminho, i.href);
             return (

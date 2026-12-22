@@ -236,15 +236,16 @@ function Conjunto({ id, legenda, erro, ajuda, opcional, className, papel, childr
 const GRADE = { 1: "", 2: "sm:grid-cols-2", 3: "sm:grid-cols-3" } as const;
 
 /** Escolha única em cartões. Controlado (valor/aoMudar) ou não (padrao). */
-export function GrupoRadio({ opcoes, nome, valor, padrao, aoMudar, colunas = 1, compacto, obrigatorio, ...resto }: GrupoProps & { valor?: string; padrao?: string; aoMudar?: (valor: string) => void; colunas?: 1 | 2 | 3; /** Lado a lado já no celular, para respostas curtas (Sim/Não). */ compacto?: boolean }) {
+export function GrupoRadio({ opcoes, nome, valor, padrao, aoMudar, colunas = 1, compacto, obrigatorio, ...resto }: GrupoProps & { valor?: string; padrao?: string; aoMudar?: (valor: string) => void; colunas?: 1 | 2 | 3; /** Lado a lado já no celular quando cabem inteiras, para respostas curtas (Sim/Não). */ compacto?: boolean }) {
   const id = useId();
   return (
     <Conjunto id={id} papel="radiogroup" {...resto}>
-      <div className={cx("grid gap-2.5", compacto && "auto-cols-fr grid-flow-col", !compacto && GRADE[colunas])}>
+      <div className={cx("gap-2.5", compacto ? "flex flex-wrap" : ["grid", GRADE[colunas]].join(" "))}>
         {opcoes.map((o) => (
           <label
             key={o.valor}
             className={cx(
+              compacto && "flex-[1_1_auto]", // se as respostas não couberem lado a lado, cada uma ocupa a sua linha
               "group relative flex min-h-13 items-center gap-3 rounded-campo border-[1.5px] bg-branco px-4 py-3 leading-snug transition-colors",
               "hover:border-marrom has-checked:border-marrom has-checked:bg-bege/55 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-anel",
               "has-disabled:opacity-55",

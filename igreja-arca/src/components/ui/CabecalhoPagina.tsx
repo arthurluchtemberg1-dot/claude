@@ -45,7 +45,7 @@ function Bloco({ titulo, texto, acoes, children, classeTitulo, centro, sobreFoto
   return (
     <>
       <h1 className={classeTitulo}>{titulo}</h1>
-      {texto && <div className={cx("mt-5 max-w-[46ch] text-guia", sobreFoto ? "font-medium" : "text-suave", centro && "mx-auto")}>{texto}</div>}
+      {texto && <div className={cx("mt-5 max-w-[46ch] text-guia", sobreFoto ? "font-medium" : "text-suave", centro && "mx-auto text-balance")}>{texto}</div>}
       {acoes && <div className={cx("mt-8 flex flex-wrap gap-3", centro && "justify-center")}>{acoes}</div>}
       {children && <div className="mt-9">{children}</div>}
     </>
@@ -57,13 +57,20 @@ export function CabecalhoPagina(p: CabecalhoPaginaProps) {
 
   if (p.forma === "imersivo") {
     return (
-      <header data-topo="escuro" className={cx("tom-escuro relative isolate flex items-end overflow-hidden bg-profundo", p.altura === "media" ? "min-h-[68svh]" : "min-h-[92svh]")}>
-        <Foto foto={p.foto} corte="auto" prioridade className="absolute inset-0 -z-10" />
-        <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-t from-profundo via-profundo/50 via-50% to-preto/25" />
-        <span aria-hidden className="absolute inset-0 -z-10 hidden bg-linear-to-r from-profundo/65 to-transparent to-60% lg:block" />
-        <span aria-hidden className="absolute inset-x-0 top-0 -z-10 h-44 bg-linear-to-b from-preto/65 to-transparent" />
-        <Recipiente className="pb-20 pt-[calc(var(--altura-topo)+6rem)] sm:pb-24">
-          <div className="max-w-3xl animate-surgir">
+      <header data-topo="escuro" className={cx("tom-escuro relative isolate flex items-end overflow-hidden bg-profundo lg:items-center", p.altura === "media" ? "lg:min-h-[74svh]" : "min-h-[92svh]")}>
+        {/* No computador a mesma foto, bem desfocada, dá o ambiente; a nítida fica no meio arco da direita, sem esticar. */}
+        <div aria-hidden className="absolute inset-0 -z-20 overflow-hidden opacity-35 max-lg:hidden">
+          <Foto foto={p.foto} corte="topo" decorativa tamanhos="20rem" className="scale-110 blur-2xl" />
+        </div>
+        <div className="absolute inset-x-0 top-0 -z-10 h-[min(62svh,125vw)] overflow-hidden lg:left-auto lg:h-full lg:w-[46%] lg:rounded-tl-[min(23vw,48svh)]">
+          <Foto foto={p.foto} corte="topo" prioridade tamanhos="(min-width: 64rem) 46vw, 100vw" />
+          <span aria-hidden className="absolute -inset-px bg-linear-to-t from-profundo from-6% via-profundo/70 via-26% to-transparent to-58% lg:from-profundo/60 lg:from-0% lg:via-transparent lg:via-40%" />
+        </div>
+        <span aria-hidden className="absolute inset-x-0 top-[calc(min(62svh,125vw)-4px)] -z-10 h-2 bg-profundo lg:hidden" />
+        <span aria-hidden className="absolute -top-4 bottom-0 right-0 -z-10 w-[calc(46%+1rem)] rounded-tl-[min(24vw,50svh)] border-l-[1.5px] border-t-[1.5px] border-dourado/60 max-lg:hidden" />
+        <span aria-hidden className="absolute inset-x-0 top-0 -z-10 h-28 bg-linear-to-b from-preto/60 to-transparent" />
+        <Recipiente className="pb-16 pt-[min(38svh,80vw)] sm:pb-20 lg:pb-36 lg:pt-[calc(var(--altura-topo)+3.5rem)]">
+          <div className="max-w-3xl animate-surgir lg:max-w-[min(50%,38rem)]">
             <Bloco {...base} sobreFoto classeTitulo="text-exibir" />
           </div>
         </Recipiente>

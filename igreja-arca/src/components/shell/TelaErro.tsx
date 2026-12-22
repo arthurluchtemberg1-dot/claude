@@ -10,7 +10,7 @@ export function TelaErro({ error, retry }: { error: unknown; retry: () => void }
   }, [error]);
   return (
     <Desencontro
-      foto="joelhos"
+      foto="comunhao"
       titulo="Algo não saiu como esperado"
       texto="Foi do nosso lado, não do seu. Espere um instante e tente de novo. Se continuar, volte ao início e siga por outro caminho."
       acoes={

@@ -59,10 +59,10 @@ export function Trilha({ passos, interativa = true }: { passos: PassoDaTrilha[];
                 {p.titulo}
                 {p.concluido && <span className="sr-only"> (concluído)</span>}
               </h3>
-              <p className="mt-1 max-w-[52ch]">{p.concluido ? "Este passo já faz parte da sua história." : p.emAndamento ? EM_ANDAMENTO[p.passo] : p.texto}</p>
+              <p className="mt-1 max-w-[52ch]">{p.concluido ? "Este passo já faz parte da sua história." : p.texto}</p>
               {interativa && (
                 <div className="mt-1 flex flex-wrap items-center gap-x-6">
-                  {!p.concluido && !p.emAndamento && <LinkPasso href={p.link} className={classesBotao({ variante: "texto", tamanho: "pequeno" })}>{p.chamada}</LinkPasso>}
+                  {!p.concluido && <LinkPasso href={p.link} className={classesBotao({ variante: "texto", tamanho: "pequeno" })}>{p.chamada}</LinkPasso>}
                   {!p.concluido && (
                     <button type="button" disabled={enviando} onClick={() => marcar(p.passo, true)} aria-label={`Já dei este passo: ${p.titulo}`} className="min-h-11 text-[0.9375rem] font-semibold text-marrom hover:underline">
                       {ocupado ? "Guardando..." : "Já dei este passo"}
@@ -82,11 +82,3 @@ export function Trilha({ passos, interativa = true }: { passos: PassoDaTrilha[];
     </ol>
   );
 }
-
-const EM_ANDAMENTO: Record<PassoTrilha, string> = {
-  primeiro_culto: "A sua presença está confirmada. A gente se vê no culto.",
-  conversa_pastoral: "O seu pedido está com a liderança. Logo alguém fala com você.",
-  batismo: "O seu pedido de batismo está com a liderança. Que alegria!",
-  ministerio: "A sua inscrição está com a liderança. Logo alguém te procura.",
-  servir: "Você já está na escala. Obrigado por cuidar da casa.",
-};

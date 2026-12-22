@@ -45,7 +45,7 @@ export function FormularioEndereco({ cfg, mapa }: { cfg: Configuracoes; mapa: st
       <BlocoConfig chaves={["endereco", "enderecoComplemento", "linkMapa"]}>
         {(c) => (
           <>
-            <CampoTexto rotulo="Endereço" nome="endereco" autoComplete="off" maxLength={240} defaultValue={cfg.endereco} placeholder="Rua, número, bairro e cidade" ajuda='Assim que salvar, o botão "Como chegar" passa a funcionar em todo o app.' erro={c.endereco} />
+            <CampoTexto rotulo="Endereço" nome="endereco" autoComplete="off" maxLength={240} defaultValue={cfg.endereco} placeholder="Rua, número, bairro e cidade" ajuda='Assim que salvar, o botão “Como chegar” passa a funcionar em todo o app.' erro={c.endereco} />
             <CampoTexto rotulo="Ponto de referência" nome="enderecoComplemento" opcional maxLength={160} defaultValue={cfg.enderecoComplemento} placeholder="Ex.: ao lado da padaria, portão marrom" erro={c.enderecoComplemento} />
             <CampoTexto rotulo="Link do mapa" nome="linkMapa" type="url" inputMode="url" opcional maxLength={400} defaultValue={cfg.linkMapa} placeholder="https://maps.app.goo.gl/..." ajuda="Use só se o mapa abrir no lugar errado. No Google Maps, toque em Compartilhar e cole aqui." erro={c.linkMapa} />
           </>

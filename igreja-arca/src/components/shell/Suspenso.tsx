@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { cx } from "@/components/ui/cx";
 
 /** Painel que abre abaixo de um botão (menu do topo no desktop). Fecha com Esc, clique fora e ao navegar. */
-export function Suspenso({ gatilho, rotulo, seta, classeBotao, classePainel, children }: { gatilho: ReactNode; rotulo?: string; seta?: boolean; classeBotao?: string; classePainel?: string; children: ReactNode }) {
+export function Suspenso({ gatilho, seta, classeBotao, classePainel, children }: { /** O texto daqui (visível ou sr-only) é o nome do botão. */ gatilho: ReactNode; seta?: boolean; classeBotao?: string; classePainel?: string; children: ReactNode }) {
   const caminho = usePathname();
   // Guardamos em que tela foi aberto: ao navegar, ele se fecha sozinho.
   const [abertoEm, setAbertoEm] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export function Suspenso({ gatilho, rotulo, seta, classeBotao, classePainel, chi
 
   return (
     <div ref={raiz} className="relative">
-      <button ref={botao} type="button" aria-expanded={aberto} aria-controls={id} aria-label={rotulo} onClick={() => setAbertoEm(aberto ? null : caminho)} className={classeBotao}>
+      <button ref={botao} type="button" aria-expanded={aberto} aria-controls={id} onClick={() => setAbertoEm(aberto ? null : caminho)} className={classeBotao}>
         {gatilho}
         {seta && <ChevronDown aria-hidden className={cx("size-4 transition-transform", aberto && "rotate-180")} />}
       </button>

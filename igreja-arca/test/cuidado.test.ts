@@ -14,7 +14,7 @@ import { listarTarefas, salvarTarefa } from "@/server/organizacao";
 import { enviarSolicitacao } from "@/server/pastoral";
 import { adicionarNaEquipe, candidatar, escalar, responderEscala } from "@/server/servir";
 import { editarTestemunho, enviarTestemunho, excluirTestemunho, moderarTestemunho } from "@/server/testemunhos";
-import { bancoDeTeste, ctx, falha, pessoa, recarregar } from "./apoio";
+import { bancoDeTeste, ctx, dataFutura, falha, pessoa, recarregar } from "./apoio";
 
 let banco: Banco;
 let admin: Ator, lider: Ator, membro: Ator;
@@ -113,13 +113,23 @@ describe("mudanças na agenda", () => {
     const p = await pessoa("membro", "Caio Confirmado");
     await adicionarNaEquipe(admin, { ministerioId: "midia", usuarioId: p.id });
     const c = (await obterCulto("homens"))!;
-    const { data } = proximaOcorrencia(c, new Date());
+    const data = dataFutura(c);
     await confirmarPresenca(p, { cultoId: c.id, data });
     await escalar(lider, { cultoId: c.id, data: somarDias(data, 7), ministerioId: "midia", usuarioId: p.id });
     await atualizarCulto(admin, { ...c, ativo: false });
     const lidas = JSON.stringify(await listarNotificacoes(p));
     expect(lidas).not.toMatch(/mudou de dia|Confira a nova data|nova escala/);
     expect(lidas.match(/saiu da agenda/g)).toHaveLength(2);
+    await atualizarCulto(admin, c);
+  });
+  it("culto que já começou não vira cancelamento: a presença fica e ninguém é avisado", async () => {
+    const p = await pessoa("membro", "Ana Já Chegou");
+    const c = (await obterCulto("homens"))!;
+    const { data } = proximaOcorrencia(c, new Date());
+    await q("insert into presencas (id, usuario_id, culto_id, data, inicio_em, status) values ('ja', $1, $2, $3, $4, 'confirmada')", [p.id, c.id, data, new Date(Date.now() - 600_000)]);
+    await atualizarCulto(admin, { ...c, ativo: false });
+    expect(await listarNotificacoes(p)).toEqual([]);
+    expect(await q("select status from presencas where id = 'ja'")).toEqual([{ status: "confirmada" }]);
     await atualizarCulto(admin, c);
   });
   it("excluir um encontro que ainda vai acontecer avisa quem confirmou", async () => {

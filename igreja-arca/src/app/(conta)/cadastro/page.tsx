@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { EscolhaConta } from "@/components/conta/EscolhaConta";
 import { FormularioCadastro } from "@/components/conta/FormularioCadastro";
 import { MolduraConta } from "@/components/conta/MolduraConta";
-import { linkConta, textoDoMotivo } from "@/components/conta/motivos";
+import { textoDoMotivo } from "@/components/conta/motivos";
 import { Manuscrita } from "@/components/ui/Texto";
 import { caminhoSeguro } from "@/lib/caminho";
 import { dataSP } from "@/lib/tempo";
@@ -31,8 +32,9 @@ export default async function PaginaCadastro({ searchParams }: { searchParams: B
         </>
       }
       texto={textoDoMotivo(motivo) ? "Conte quem você é e a gente te leva de volta para onde estava." : "Só o essencial agora. O resto a gente conhece caminhando junto."}
+      antes={<EscolhaConta atual="/cadastro" voltar={um(p.voltar) ? destino : null} motivo={motivo} />}
     >
-      <FormularioCadastro destino={destino} ministerios={ministerios} hoje={dataSP(new Date())} linkEntrar={linkConta("/entrar", um(p.voltar) ? destino : null, motivo)} />
+      <FormularioCadastro destino={destino} ministerios={ministerios} hoje={dataSP(new Date())} />
     </MolduraConta>
   );
 }

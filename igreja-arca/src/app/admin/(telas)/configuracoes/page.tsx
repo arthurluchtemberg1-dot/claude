@@ -30,7 +30,7 @@ export default async function ConfiguracoesDaCasa() {
   return (
     <Area>
       <CabecalhoAdmin titulo="Configurações da casa" texto="O que você salvar aqui muda na hora para todo mundo que usa o app." />
-      <Parte id="endereco" titulo="Endereço" texto={cfg.endereco ? "É para cá que o app leva quem toca em \"Como chegar\"." : "Ainda não foi preenchido. Sem ele, quem quer visitar não sabe para onde ir."}>
+      <Parte id="endereco" titulo="Endereço" texto={cfg.endereco ? "É para cá que o app leva quem toca em “Como chegar”." : "Ainda não foi preenchido. Sem ele, quem quer visitar não sabe para onde ir."}>
         <FormularioEndereco key={JSON.stringify([cfg.endereco, cfg.enderecoComplemento, cfg.linkMapa])} cfg={cfg} mapa={urlComoChegar(cfg)} />
       </Parte>
       <Parte id="cultos" titulo="Dias e horários" texto="Mudou o horário? Quem já confirmou presença recebe um aviso.">

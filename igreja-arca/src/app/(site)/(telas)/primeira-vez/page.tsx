@@ -52,7 +52,7 @@ export default async function PaginaPrimeiraVez() {
     <>
       <CabecalhoPagina
         forma="portal"
-        foto="comunhao"
+        foto="igreja"
         titulo="Venha como você está"
         texto="Se é a sua primeira vez na Arca, esta página é um abraço adiantado. Aqui você descobre como tudo acontece, para chegar já se sentindo em casa."
         acoes={

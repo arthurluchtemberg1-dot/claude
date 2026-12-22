@@ -55,7 +55,7 @@ export default async function Pagina() {
           <p className="mt-2 text-secao">{proximoPasso.titulo}</p>
           <p className="mt-3 text-suave">{proximoPasso.texto}</p>
           <LinkBotao href={proximoPasso.link} variante="claro" className="mt-7" iconeDepois={ArrowRight}>
-            {proximoPasso.emAndamento ? "Acompanhar" : proximoPasso.chamada}
+            {proximoPasso.chamada}
           </LinkBotao>
         </section>
       </Recipiente>

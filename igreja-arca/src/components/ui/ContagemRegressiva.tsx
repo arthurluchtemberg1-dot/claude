@@ -51,11 +51,9 @@ export function ContagemRegressiva({ alvo, fim, agora, formato = "blocos", aoTer
   }, [acabou, aoTerminar]);
 
   if (r.total === 0) {
-    return (
-      <p className={cx(formato === "blocos" ? "text-secao" : "font-semibold", className)}>
-        {acabou ? "Este encontro já terminou" : "Está acontecendo agora"}
-      </p>
-    );
+    const aviso = acabou ? "Este encontro já terminou" : "Está acontecendo agora";
+    // A linha costuma morar dentro de um <p>: ali outro <p> quebraria a hidratação.
+    return formato === "linha" ? <span className={cx("font-semibold", className)}>{aviso}</span> : <p className={cx("text-secao", className)}>{aviso}</p>;
   }
 
   const falado = [r.dias && `${r.dias} ${plural(r.dias, "dia", "dias")}`, r.horas && `${r.horas} ${plural(r.horas, "hora", "horas")}`, `${r.minutos} ${plural(r.minutos, "minuto", "minutos")}`].filter(Boolean).join(", ");
@@ -83,7 +81,7 @@ export function ContagemRegressiva({ alvo, fim, agora, formato = "blocos", aoTer
         {partes.map((p, i) => (
           <div key={i} className={cx("flex flex-col", i > 0 && "border-l-[1.5px] border-linha pl-[clamp(0.5rem,4cqi,1.25rem)]")}>
             <span className="whitespace-nowrap text-[clamp(1.375rem,13cqi,3.25rem)] font-extrabold leading-none tracking-[-0.05em] tabular-nums">{String(p.n).padStart(2, "0")}</span>
-            <span className="mt-1.5 text-[0.9375rem] text-suave">{p.rotulo}</span>
+            <span className="mt-1.5 whitespace-nowrap text-[min(0.9375rem,5.4cqi)] text-suave">{p.rotulo}</span>
           </div>
         ))}
       </div>

@@ -1,7 +1,6 @@
 import { ArrowRight, Check, Coffee, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
-import { numerosDoPainel } from "@/components/admin/dados";
-import { filaDeHoje } from "@/components/admin/fila";
+import { filaDoPainel, numerosDoPainel } from "@/components/admin/dados";
 import { Area } from "@/components/admin/Pecas";
 import { plural } from "@/components/admin/whatsapp";
 import { LinkBotao } from "@/components/ui/Botao";
@@ -20,8 +19,9 @@ const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export default async function Hoje() {
   const eu = await exigirPapelNaPagina("admin", "/admin");
   const agora = new Date();
-  const [n, fila, cultos, cfg] = await Promise.all([numerosDoPainel(), filaDeHoje(eu, agora), resumoProximasPresencas(eu, 1, agora), obterConfig()]);
+  const [n, fila, cultos, cfg] = await Promise.all([numerosDoPainel(), filaDoPainel(), resumoProximasPresencas(eu, 1, agora), obterConfig()]);
   const proximo = cultos[0];
+  const esperando = fila.reduce((s, i) => s + i.n, 0);
   const numeros: { n: number; texto: string; href: string }[] = [
     { n: n.membros, texto: n.membros === 1 ? "membro cadastrado" : "membros cadastrados", href: "/admin/usuarios" },
     { n: n.novosNaSemana, texto: n.novosNaSemana === 1 ? "cadastro novo nesta semana" : "cadastros novos nesta semana", href: "/admin/usuarios" },
@@ -32,7 +32,7 @@ export default async function Hoje() {
     { n: n.interessadosMembresia, texto: n.interessadosMembresia === 1 ? "pessoa quer ser membro" : "pessoas querem ser membros", href: "/admin/solicitacoes?tipo=membresia" },
   ];
   const faltaCasa = [
-    !cfg.endereco && { texto: "O endereço da igreja, para o botão \"Como chegar\" funcionar", href: "/admin/configuracoes#endereco" },
+    !cfg.endereco && { texto: "O endereço da igreja, para o botão “Como chegar” funcionar", href: "/admin/configuracoes#endereco" },
     !cfg.whatsapp && { texto: "O WhatsApp da igreja, para as pessoas conseguirem chamar", href: "/admin/configuracoes#contatos" },
   ].filter((x) => !!x);
 
@@ -44,7 +44,7 @@ export default async function Hoje() {
           <div className="animate-surgir md:pb-6">
             <h1 className="text-titulo">
               {saudacaoPorHorario(agora)}, {primeiroNome(eu.nome)}.
-              <span className="mt-1 block text-areia">{fila.length === 0 ? "A casa está em dia." : fila.length === 1 ? "Tem uma coisa esperando por você." : `Tem ${fila.length} coisas esperando por você.`}</span>
+              <span className="mt-1 block text-areia">{esperando === 0 ? "A casa está em dia." : esperando === 1 ? "Tem uma coisa esperando por você." : `Tem ${esperando} coisas esperando por você.`}</span>
             </h1>
             <div className="mt-7 flex flex-wrap gap-2.5">
               <LinkBotao href="/admin/avisos/novo" variante="claro" icone={Plus}>

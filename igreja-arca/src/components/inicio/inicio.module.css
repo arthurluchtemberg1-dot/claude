@@ -6,6 +6,12 @@
 .abrir video {
   animation: aproximar 2.1s cubic-bezier(0.3, 0, 0.1, 1) both;
 }
+.arcoDaPorta {
+  animation: erguer-arco 1.2s var(--ease-casa) 0.35s both;
+}
+@keyframes erguer-arco {
+  from { opacity: 0; transform: translateY(3rem); }
+}
 .chegar > * {
   animation: surgir-texto 0.8s var(--ease-casa) both;
 }
