@@ -17,8 +17,8 @@ rodar(async () => {
   if (comPostgres) await banco.exec(`drop table if exists ${TABELAS} cascade`);
   await migrar(banco);
   await semearBase(banco);
-  // Banco local volta com o conteúdo de exemplo; no Postgres, só se pedirem com --demo.
-  const demo = !comPostgres || process.argv.includes("--demo");
+  // Banco local volta com o conteúdo de exemplo; no Postgres, só com o comando db:seed:demo.
+  const demo = !comPostgres;
   if (demo) await semearDemo(banco);
   await banco.fechar();
   console.log(`Pronto: ${descreverBanco()} recomeçou do zero${demo ? ", com o conteúdo de exemplo" : ""}.`);

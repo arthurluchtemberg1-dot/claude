@@ -12,6 +12,7 @@ rodar(async () => {
       console.log("Conteúdo de exemplo e contas de demonstração criados:");
       for (const c of Object.values(CONTAS_DEMO)) console.log(`  ${c.papel}: ${c.email} / ${c.senha}`);
       console.log("Estas senhas são públicas. Não mantenha as contas demo em um app aberto ao público.");
+      if (process.env.DATABASE_URL?.trim()) console.log("No app publicado, elas só entram com ARCA_PERMITIR_CONTAS_DEMO=1.");
     } else {
       console.log("O conteúdo de exemplo já foi carregado uma vez neste banco. Para recomeçar: npm run db:reset");
     }

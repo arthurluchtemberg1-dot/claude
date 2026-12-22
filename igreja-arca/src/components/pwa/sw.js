@@ -11,7 +11,8 @@ const TELAS = __TELAS__.map(([padrao, item]) => ({ padrao: new RegExp(padrao), i
 const PREFIXO = "arca-";
 const ARQUIVOS = `${PREFIXO}arquivos-${VERSAO}`;
 const PAGINAS = `${PREFIXO}paginas-${VERSAO}`;
-const FOTOS = `${PREFIXO}fotos-1`;
+// As fotos de /img podem mudar sem mudar de nome: cada versão do app tem o seu cache e confere as guardadas ao instalar.
+const FOTOS = `${PREFIXO}fotos-${VERSAO}`;
 const SEM_INTERNET = "/offline";
 const LIMITE_FOTOS = 70;
 const LIMITE_PAGINAS = 40;
@@ -53,14 +54,34 @@ async function guardarPagina(caminho) {
   if (r.status === 404 || r.status === 410) return void (await cache.delete(caminho));
   if (r.status !== 200 || !(r.headers.get("content-type") || "").includes("text/html")) return;
   const html = await r.clone().text();
-  // Conteúdo com id só fica se a própria página autorizar (MARCA_OFFLINE em rotas.ts). Assim, um "não encontrado",
-  // que pode chegar com status 200, ou algo ainda não publicado nunca é guardado.
+  // Conteúdo com id só fica se a própria página autorizar (MARCA_OFFLINE em rotas.ts). Assim, algo ainda
+  // não publicado nunca é guardado.
   if (exigeMarca(caminho) && !/<meta name="arca-offline" content="guardar"/.test(html)) return void (await cache.delete(caminho));
   const usados = new Set([...html.matchAll(/\/_next\/static\/[\w./~%@-]+\.(?:js|css|woff2)/g)].map((m) => m[0]));
   await Promise.allSettled([...usados].map(guardarArquivo));
   await cache.delete(caminho); // vai para o fim da fila
   await cache.put(caminho, r);
   await aparar(PAGINAS, LIMITE_PAGINAS);
+}
+
+/**
+ * Leva as fotos guardadas para a versão nova, perguntando ao servidor se mudaram ("no-cache": quando não mudou, a
+ * resposta é um 304 sem baixar nada). Sem resposta, vai a cópia antiga mesmo. Foto que não existe mais fica para trás.
+ */
+async function conferirFotos() {
+  const novo = await caches.open(FOTOS);
+  for (const nome of await caches.keys()) {
+    if (!nome.startsWith(`${PREFIXO}fotos-`) || nome === FOTOS) continue;
+    const antigo = await caches.open(nome);
+    await Promise.allSettled(
+      (await antigo.keys()).map(async (req) => {
+        const r = await fetch(req.url, { credentials: "omit", cache: "no-cache" }).catch(() => null);
+        if (r && r.status === 200) return novo.put(req.url, r);
+        const copia = !r || r.status >= 500 ? await antigo.match(req) : null;
+        if (copia) await novo.put(req.url, copia);
+      }),
+    );
+  }
 }
 
 async function garantirCasca() {
@@ -81,6 +102,7 @@ self.addEventListener("install", (e) => {
         for (const req of await (await caches.open(nome)).keys()) antigas.add(new URL(req.url).pathname);
       }
       await Promise.allSettled([...antigas].map(guardarPagina));
+      await conferirFotos().catch(() => undefined);
     })(),
   );
 });
@@ -130,7 +152,7 @@ async function abrirPagina(e, url) {
   }
 }
 
-/** Arquivos com nome único e fotos: do aparelho primeiro. */
+/** Arquivos com nome único, e fotos desta versão: do aparelho primeiro. */
 async function doAparelho(req, nome) {
   const cache = await caches.open(nome);
   const guardado = await cache.match(req.url);

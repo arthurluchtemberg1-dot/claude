@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { novoId, q, tx, um } from "@/lib/db";
+import { ehDuplicado, novoId, q, tx, um } from "@/lib/db";
 import {
   INFO_PASSO_TRILHA,
   PASSOS_TRILHA,
@@ -86,18 +86,17 @@ export async function enviarSolicitacao(ator: Ator | null, entrada: unknown): Pr
     throw erros.invalido("Conte em poucas palavras sobre o que você gostaria de conversar.", { mensagem: "Pode ser só uma frase." });
   }
   const aberta = await um("select 1 from solicitacoes_pastorais where usuario_id = $1 and tipo = $2 and status <> 'concluido'", [eu.id, d.tipo]);
-  if (aberta) throw erros.conflito("Já recebemos o seu pedido e ele está com a liderança. Logo alguém fala com você.");
+  const jaRecebido = () => erros.conflito("Já recebemos o seu pedido e ele está com a liderança. Logo alguém fala com você.");
+  if (aberta) throw jaRecebido();
   const id = novoId();
-  await q("insert into solicitacoes_pastorais (id, usuario_id, tipo, mensagem, telefone, melhor_horario, dados) values ($1,$2,$3,$4,$5,$6,$7::jsonb)", [
-    id,
-    eu.id,
-    d.tipo,
-    d.mensagem,
-    d.telefone,
-    d.melhorHorario,
-    JSON.stringify(d.dados),
-  ]);
-  await notificarPapel("admin", { tipo: "pastoral", titulo: ROTULO_TIPO_SOLICITACAO[d.tipo], texto: `${eu.nome} enviou este pedido. Que tal chamar para uma conversa?`, link: `/admin/solicitacoes?tipo=${d.tipo}` }, { exceto: eu.id });
+  // Dois toques no botão ao mesmo tempo: o índice de pedido aberto deixa passar só um.
+  const novo = await q(
+    `insert into solicitacoes_pastorais (id, usuario_id, tipo, mensagem, telefone, melhor_horario, dados) values ($1,$2,$3,$4,$5,$6,$7::jsonb)
+     on conflict (usuario_id, tipo) where status <> 'concluido' and not repetida do nothing returning id`,
+    [id, eu.id, d.tipo, d.mensagem, d.telefone, d.melhorHorario, JSON.stringify(d.dados)],
+  );
+  if (!novo.length) throw jaRecebido();
+  await notificarPapel("admin", { tipo: "pastoral", titulo: ROTULO_TIPO_SOLICITACAO[d.tipo], texto: `${eu.nome} enviou este pedido. Que tal chamar para uma conversa?`, link: `/admin/solicitacoes?tipo=${d.tipo}`, sobreUsuarioId: eu.id }, { exceto: eu.id });
   await notificar({ usuarioId: eu.id, tipo: "pastoral", titulo: "Recebemos o seu pedido", texto: "A liderança vai falar com você pelo telefone que você deixou. Estamos felizes por este passo.", link: "/perfil", chave: `solicitacao:${id}` });
   return { id };
 }
@@ -107,11 +106,11 @@ export async function minhasSolicitacoes(ator: Ator | null): Promise<Solicitacao
   return (await q<Linha>(`${SQL} where s.usuario_id = $1 order by s.criado_em desc`, [eu.id])).map(paraSolicitacao);
 }
 
-export async function listarSolicitacoes(ator: Ator | null, f: { tipo?: TipoSolicitacao | null; status?: StatusSolicitacao | null } = {}): Promise<SolicitacaoAdmin[]> {
+export async function listarSolicitacoes(ator: Ator | null, f: { tipo?: TipoSolicitacao | null; status?: StatusSolicitacao | null; /** Exportação: sem o corte de 500 da tela. */ todas?: boolean } = {}): Promise<SolicitacaoAdmin[]> {
   exigirPapelDe(ator, "admin");
   const linhas = await q<Linha>(
     `${SQL} where ($1 = '' or s.tipo = $1) and ($2 = '' or s.status = $2)
-     order by case s.status when 'novo' then 0 when 'em_conversa' then 1 else 2 end, s.criado_em desc limit 500`,
+     order by case s.status when 'novo' then 0 when 'em_conversa' then 1 else 2 end, s.criado_em desc ${f.todas ? "" : "limit 500"}`,
     [f.tipo ?? "", f.status ?? ""],
   );
   return linhas.map((l) => ({ ...paraSolicitacao(l), usuarioId: l.usuario_id, nome: l.nome, email: l.email, anotacao: l.anotacao }));
@@ -145,6 +144,9 @@ export async function atualizarSolicitacao(ator: Ator | null, entrada: unknown):
       conversa: ["Obrigado pela conversa", "A porta continua aberta sempre que você precisar."],
     };
     await notificar({ usuarioId: s.usuario_id, tipo: "pastoral", titulo: textos[s.tipo][0], texto: textos[s.tipo][1], link: "/perfil", chave: `solicitacao-fim:${d.id}` }, e);
+  }).catch((x: unknown) => {
+    // Reabrir um pedido concluído quando a pessoa já mandou outro igual.
+    throw ehDuplicado(x) ? erros.conflito("Esta pessoa já tem outro pedido deste tipo em aberto. Cuide por ele.") : x;
   });
 }
 

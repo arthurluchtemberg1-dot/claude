@@ -47,6 +47,11 @@ acaoExcluirConta({ senha, confirmacao: "EXCLUIR" }): Promise<Resultado>         
 ```
 Página `/redefinir-senha`: `tokenRedefinicaoValido(token): Promise<boolean>` em `@/server/auth`.
 Senha: mínimo 8, com letras e números. Mensagens de sucesso vêm em `mensagem`.
+- **Limites** (`@/server/limites`): a vaga é reservada de forma atômica antes do trabalho e devolvida no acerto. Login: 8 por e-mail+IP, 60 por e-mail, 150 por IP em 15 min. Cadastro: 5 por e-mail+IP, 20 por e-mail, 150 por IP e 40 e-mails já existentes por IP em 1 h. Redefinição: 3 por e-mail+IP, 10 por e-mail (silencioso), 60 por IP em 1 h. Senha atual (`conferirSenhaAtual`): 8 por conta em 15 min. Redefinir a senha limpa os limites da conta. Código do erro: `limite`.
+- **IP** (`ipDaRequisicao`): Netlify `x-nf-client-connection-ip`, Vercel `x-real-ip`, ou o cabeçalho de `ARCA_PROXY_CONFIAVEL`. Fora disso é desconhecido: sai o limite por e-mail+IP e os de IP ficam 10x maiores.
+- Trocar ou redefinir a senha invalida todos os links e pedidos de senha abertos da pessoa.
+- Conta `@igrejaarca.exemplo` não entra (nem com sessão aberta) em produção com `DATABASE_URL`, salvo `ARCA_PERMITIR_CONTAS_DEMO=1`.
+- `validar` recusa caractere nulo e devolve sempre mensagem em português. Telefones são arrumados ao salvar (`(011) 9...` → `(11) 9...`); para links use `linkWhatsapp`/`digitosComDdi` de `@/lib/telefone` (serve no client).
 
 ## 3. Mapa dos domínios
 
@@ -62,7 +67,7 @@ Campos exatos: abra a `interface` citada no arquivo. `eu` = `Ator | null`. Todas
 - `listarAvisos(eu, { categoria?, busca?, semEncerrados?, incluirRascunhos?, limite? }): Aviso[]` · `obterAviso(eu, id): Aviso | null` · `proximosEventos(eu, categorias?, limite)` · `proximosEncontros(eu)` (comunhão: ceia, mulheres, homens) · `meusEventos(eu)`
 - Admin: `avisoParaFormulario(eu, id): EntradaAviso | null` · `listarInteressados(eu, id)`
 - `acaoSalvarAviso(EntradaAviso)`: sem `id` cria, com `id` edita. Data em `eventoData: "AAAA-MM-DD"`, `eventoHora: "HH:MM"`, `eventoFimHora?`. `imagemChave` = chave de `fotos` (fotos.ts); `fotoId` = upload com uso `aviso`. Envie todos os campos ao editar.
-- `acaoFixarAviso({ id, fixado })` · `acaoExcluirAviso({ id })` · `acaoConfirmarInteresse({ avisoId, acompanhantes? })` · `acaoCancelarInteresse({ avisoId })`
+- `acaoFixarAviso({ id, fixado })` · `acaoExcluirAviso({ id })` (encontro futuro: avisa quem confirmou) · `acaoConfirmarInteresse({ avisoId, acompanhantes? })` · `acaoCancelarInteresse({ avisoId })`
 
 ### Testemunhos — `@/server/testemunhos` · `@/server/acoes/testemunhos`
 - `listarTestemunhos(eu, { categoria?, busca?, pagina?, porPagina? }): { itens, total, pagina, temMais }` · `testemunhoEmDestaque(eu)` · `obterTestemunho(eu, id): Testemunho | null` (autor/admin veem não aprovados; confira `status`) · `meusTestemunhos(eu): MeuTestemunho[]` · `rascunhoDoPedido(eu, pedidoId): EntradaTestemunho | null` (para `/testemunhos/novo?pedido=` ou equivalente)
@@ -70,7 +75,7 @@ Campos exatos: abra a `interface` citada no arquivo. `eu` = `Ator | null`. Todas
 - `acaoEnviarTestemunho(EntradaTestemunho)` · `acaoGloria({ id }): { glorias, jaGlorifiquei }` (liga/desliga) · `acaoExcluirTestemunho({ id })` · `acaoModerarTestemunho({ id, decisao: "aprovado"|"recusado", motivo? })` · `acaoDestacarTestemunho({ id, destaque })` · `acaoEditarTestemunho({ id, titulo, categoria, historia, versiculo, versiculoRef })`
 
 ### Oração — `@/server/oracao` · `@/server/acoes/oracao`
-- `listarPedidos(eu, { filtro?: "recentes"|"urgentes"|"respondidos", limite? }): PedidoOracao[]` (só públicos) · `listarPedidosPrivados(eu, incluirRespondidos?)` (use só se `podeVerPrivados(eu)` de `@/server/auth`) · `meusPedidos(eu)` · `obterPedido(eu, id): PedidoCompleto | null` (com `listaComentarios`)
+- `listarPedidos(eu, { filtro?: "recentes"|"urgentes"|"respondidos", limite? }): PedidoOracao[]` (só públicos) · `listarPedidosPrivados(eu, incluirRespondidos?)` (use só se `podeVerPrivados(eu)` de `@/server/auth`: líder+, ou Intercessão com papel de membro+) · `meusPedidos(eu)` · `obterPedido(eu, id): PedidoCompleto | null` (com `listaComentarios`)
 - Sem login, os nomes saem só com o primeiro nome. Links das notificações: `/oracao?pedido=<id>`, `/oracao?ver=reservados`, `/oracao?filtro=urgentes`.
 - Admin: `listarPedidosAdmin(eu, status?)` · `listarComentariosAdmin(eu, status="pendente")`
 - `acaoCriarPedido({ texto, privado, anonimo?, urgente? })` · `acaoOrarPor({ id }): { oracoes }` (uma vez por pessoa) · `acaoComentarPedido({ pedidoId, texto }): { status }` · `acaoMarcarRespondido({ id, resposta? })` · `acaoExcluirPedido({ id })` · `acaoExcluirComentario({ id })` · `acaoArquivarPedido({ id, arquivado })` · `acaoModerarComentario({ id, decisao })`
@@ -99,12 +104,13 @@ Campos exatos: abra a `interface` citada no arquivo. `eu` = `Ator | null`. Todas
 
 ### Notificações — `@/server/notificacoes` · `@/server/acoes/notificacoes`
 - `listarNotificacoes(eu): Notificacao[]` · `contarNaoLidas(eu): number` · `acaoMarcarLida({ id })` · `acaoMarcarTodasLidas()` · `acaoExcluirNotificacao({ id })`
+- No servidor, `notificar`/`notificarPapel`: se o texto cita o **nome de alguém**, passe `sobreUsuarioId`; se cita o **título de um testemunho**, passe `testemunhoId`. A notificação some junto com a conta ou o testemunho (cascade).
 
 ### Configurações — `@/server/config`
-- `obterConfig(): Configuracoes` (pública) · `TEXTO_ENDERECO_PENDENTE` · `urlComoChegar(cfg)` / `urlWhatsapp(cfg, mensagem?)` → `string | null`
+- `obterConfig(): Configuracoes` (pública; `whatsapp` em dígitos com DDI, com `+` só se for de fora do Brasil) · `TEXTO_ENDERECO_PENDENTE` · `urlComoChegar(cfg)` / `urlWhatsapp(cfg, mensagem?)` → `string | null`
 
 ### Admin — `@/server/admin`, `@/server/auth` · `@/server/acoes/admin`
-- `numerosDaCasa(eu): NumerosDaCasa` · `contarExemplos(eu)` · `listarUsuarios(eu, { busca?, papel?, pagina?, porPagina? })` · `listarPedidosRedefinicao(eu)` (de `@/server/auth`)
+- `numerosDaCasa(eu): NumerosDaCasa` · `contarExemplos(eu)` · `listarUsuarios(eu, { busca?, papel?, pagina?, porPagina? /* até 200 */, todos? })` · `listarPedidosRedefinicao(eu)` (de `@/server/auth`)
 - `acaoAlterarPapel({ usuarioId, papel })` · `acaoAlterarAtivo({ usuarioId, ativo })` · `acaoExcluirUsuario({ usuarioId })` · `acaoRemoverExemplos({ incluirContasDemo? })` · `acaoAtualizarConfig(Partial<Configuracoes>)`
 - `acaoGerarLinkRedefinicao({ pedidoId })` / `acaoAbrirRedefinicaoPara({ usuarioId })` → `{ link, expiraEm, nome, telefone }` (mostrado uma vez só)
 
@@ -117,7 +123,7 @@ Campos exatos: abra a `interface` citada no arquivo. `eu` = `Ator | null`. Todas
 | `GET /api/calendario/culto/[id]?data=AAAA-MM-DD` | todos | .ics (sem `data`: próximo) |
 | `GET /api/calendario/aviso/[id]` | todos | .ics do evento |
 | `GET /api/admin/exportar/presencas?culto=&data=` | admin | CSV |
-| `GET /api/admin/exportar/membros` · `/voluntarios` · `/solicitacoes?tipo=` · `/evento?id=` | admin | CSV |
+| `GET /api/admin/exportar/membros` · `/voluntarios` · `/solicitacoes?tipo=` · `/evento?id=` | admin | CSV, sem corte de linhas |
 | `GET /api/meus-dados` | logado | JSON com os próprios dados (LGPD) |
 | `GET /api/notificacoes` | todos | `{ naoLidas }` |
 | `GET /api/saude` | todos | `{ ok }` |
@@ -128,9 +134,12 @@ Service worker: nunca guarde nada de `/api/`. Links de download em `<a href down
 `/perfil`, `/perfil#tarefas`, `/cultos`, `/servir#escala`, `/servir#minhas-inscricoes`, `/batismo#conversa`, `/batismo#batizar`, `/organizacao#escalas`, `/avisos/[id]`, `/testemunhos/[id]`, `/oracao?...`, `/admin/usuarios`, `/admin/usuarios?aba=senhas`, `/admin/testemunhos`, `/admin/oracao`, `/admin/voluntarios`, `/admin/solicitacoes?tipo=...`
 
 ## 6. Conteúdo de exemplo
-`exemplo: true` em avisos, testemunhos, pedidos, comentários e pessoas: mostre uma etiqueta discreta ("Exemplo"). Contas demo: `UsuarioAdmin.contaDemo`.
+`exemplo: true` em avisos, testemunhos, pedidos, comentários e pessoas: mostre uma etiqueta discreta ("Exemplo"). Aviso e tarefa editados deixam de ser exemplo; testemunho editado continua sendo. Contas demo: `UsuarioAdmin.contaDemo`.
 
 ## 7. Comandos do banco e testes
 - `npm run db:migrate` · `db:seed` (cultos e ministérios) · `db:seed:demo` · `db:reset` (Postgres exige `-- --confirmo`) · `admin:criar -- --nome "..." --email ... [--desativar-demo]` (senha em `ADMIN_SENHA` ou digitada).
 - Com o banco embutido, pare o `npm run dev` antes de rodar esses comandos: o PGlite aceita um processo por vez.
+- Conteúdo de exemplo nasce sozinho só no PGlite. Em PostgreSQL, apenas com `db:seed:demo` (`db:reset` não o recria).
+- Esquema `003`: RLS ligado em todas as tabelas, sem políticas e sem FORCE, e `revoke all` de `anon`/`authenticated`. O app conecta como dono das tabelas. Tabela nova entra na lista do fim de `db/schema.sql`.
+- Uma inscrição aberta por pessoa e ministério, um pedido pastoral aberto por pessoa e tipo (índices únicos parciais). `repetida = true` marca duplicatas anteriores à `003`, preservadas; a liderança conclui cada uma normalmente.
 - `npm test` usa PGlite em memória. Contra Postgres: `ARCA_TESTE_URL=postgres://.../arca_teste npm test` (o banco é apagado; só aceita o nome `arca_teste`).

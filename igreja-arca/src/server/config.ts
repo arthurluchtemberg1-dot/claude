@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { q } from "@/lib/db";
+import { digitosComDdi, linkWhatsapp } from "@/lib/telefone";
 import type { Ator } from "./auth";
 import { exigirPapelDe } from "./auth";
 import { validar } from "./erros";
@@ -53,9 +54,7 @@ export function urlComoChegar(cfg: Configuracoes): string | null {
 }
 
 export function urlWhatsapp(cfg: Configuracoes, mensagem?: string): string | null {
-  const numero = cfg.whatsapp.replace(/\D/g, "");
-  if (!numero) return null;
-  return `https://wa.me/${numero}${mensagem ? `?text=${encodeURIComponent(mensagem)}` : ""}`;
+  return linkWhatsapp(cfg.whatsapp, mensagem);
 }
 
 const esquemaConfig = z.object({
@@ -79,8 +78,9 @@ const esquemaConfig = z.object({
   whatsapp: z
     .string()
     .trim()
-    .transform((s) => s.replace(/\D/g, ""))
-    .refine((d) => d === "" || (d.length >= 12 && d.length <= 13), "Informe o WhatsApp com 55 + DDD + número, por exemplo 55 11 91234-5678."),
+    .refine((t) => t === "" || digitosComDdi(t) !== "", "Informe o WhatsApp com DDD, por exemplo (11) 91234-5678.")
+    // Guarda só os dígitos com DDI. O "+" fica nos números de fora do Brasil, para não ganharem um 55.
+    .transform((t) => (digitosComDdi(t).startsWith("55") || !t.startsWith("+") ? digitosComDdi(t) : `+${digitosComDdi(t)}`)),
   emailContato: z
     .string()
     .trim()

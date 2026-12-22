@@ -57,10 +57,33 @@ export async function criarBancoPglite(pasta?: string): Promise<Banco> {
   };
 }
 
+const SERVERLESS = () => !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+
+/** Poucas por instância na hospedagem serverless, onde muitas instâncias sobem juntas. */
+export function maximoDeConexoes(): number {
+  const pedido = Number(process.env.DATABASE_POOL_MAX);
+  if (Number.isInteger(pedido) && pedido > 0) return pedido;
+  return SERVERLESS() ? 3 : 10;
+}
+
+/** Violação de índice único (o mesmo código no Postgres e no PGlite). */
+export function ehDuplicado(e: unknown): boolean {
+  return typeof e === "object" && e !== null && "code" in e && e.code === "23505";
+}
+
 export async function criarBancoPostgres(url: string): Promise<Banco> {
   const { Pool, types } = await import("pg");
   types.setTypeParser(20, (v: string) => Number(v)); // int8 → number
-  const pool = new Pool({ connectionString: url, max: Number(process.env.DATABASE_POOL_MAX ?? 5) });
+  const pool = new Pool({
+    connectionString: url,
+    max: maximoDeConexoes(),
+    // Banco fora do ar: falha em segundos e mostra a tela de erro, em vez de deixar a pessoa esperando.
+    // Conta também a espera por uma conexão livre, por isso não é menor.
+    connectionTimeoutMillis: 5_000,
+    // Devolve cedo: instância parada não segura vaga no pooler.
+    idleTimeoutMillis: 10_000,
+    keepAlive: true,
+  });
   // Conexão ociosa derrubada pelo provedor não pode derrubar o processo.
   pool.on("error", (e) => console.error("[arca] conexão ociosa do banco caiu:", e.message));
   return {
@@ -68,6 +91,7 @@ export async function criarBancoPostgres(url: string): Promise<Banco> {
     q: async <T>(sql: string, params: Parametro[] = []) => (await pool.query(sql, params)).rows as T[],
     tx: async <T>(fn: (e: Executor) => Promise<T>) => {
       const cliente = await pool.connect();
+      let quebrada = false;
       try {
         await cliente.query("begin");
         const r = await fn({
@@ -76,10 +100,11 @@ export async function criarBancoPostgres(url: string): Promise<Banco> {
         await cliente.query("commit");
         return r;
       } catch (e) {
-        await cliente.query("rollback").catch(() => undefined);
+        // Se nem o rollback passa, a conexão morreu: não volta para o pool.
+        await cliente.query("rollback").catch(() => (quebrada = true));
         throw e;
       } finally {
-        cliente.release();
+        cliente.release(quebrada);
       }
     },
     exec: async (sql: string) => {
@@ -95,7 +120,7 @@ export function lerEsquema(): string {
   return fs.readFileSync(path.join(process.cwd(), "db", "schema.sql"), "utf8");
 }
 
-const VERSAO_ESQUEMA = "002-tarefas-exemplo";
+const VERSAO_ESQUEMA = "003-acesso-e-repetidos";
 
 /** Aplica o esquema (idempotente). */
 export async function migrar(banco: Banco): Promise<void> {
@@ -107,8 +132,7 @@ export async function migrar(banco: Banco): Promise<void> {
   // No Postgres, várias instâncias podem subir juntas: a trava garante uma migração por vez
   // (os comandos enviados juntos formam uma única transação).
   const trava = banco.tipo === "postgres" ? "select pg_advisory_xact_lock(72110526);\n" : "";
-  await banco.exec(trava + lerEsquema());
-  await banco.q("insert into migracoes (nome) values ($1) on conflict do nothing", [VERSAO_ESQUEMA]);
+  await banco.exec(`${trava}${lerEsquema()}\ninsert into migracoes (nome) values ('${VERSAO_ESQUEMA}') on conflict do nothing;`);
 }
 
 /** Abre o banco conforme o ambiente, sem migrar nem semear. */
@@ -127,19 +151,31 @@ export async function abrirBanco(): Promise<Banco> {
 
 export function pastaDados(): string {
   // Em funções serverless só a pasta temporária aceita escrita (demonstração descartável).
-  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) return path.join(os.tmpdir(), "arca-demo", "pglite");
+  if (SERVERLESS()) return path.join(os.tmpdir(), "arca-demo", "pglite");
   return path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.ARCA_PASTA_DADOS ?? ".data", "pglite");
 }
 
+/**
+ * O conteúdo de exemplo (com contas de senha pública) só nasce sozinho no banco embutido. Em um PostgreSQL,
+ * nenhuma variável o cria: apenas o comando `npm run db:seed:demo`.
+ */
+export function querDemo(banco: Pick<Banco, "tipo">): boolean {
+  if (banco.tipo !== "pglite" || process.env.ARCA_SEED_DEMO === "0") return false;
+  return process.env.ARCA_SEED_DEMO === "1" || process.env.NODE_ENV !== "production" || process.env.ARCA_DEMO === "1";
+}
+
 async function iniciar(): Promise<Banco> {
-  const producao = process.env.NODE_ENV === "production";
   const banco = await abrirBanco();
-  await migrar(banco);
-  const { semearBase, semearDemo } = await import("./seed");
-  await semearBase(banco);
-  const querDemo = process.env.ARCA_SEED_DEMO === "1" || (process.env.ARCA_SEED_DEMO !== "0" && (!producao || process.env.ARCA_DEMO === "1"));
-  if (querDemo) await semearDemo(banco);
-  return banco;
+  try {
+    await migrar(banco);
+    const { semearBase, semearDemo } = await import("./seed");
+    await semearBase(banco);
+    if (querDemo(banco)) await semearDemo(banco);
+    return banco;
+  } catch (e) {
+    await banco.fechar().catch(() => undefined);
+    throw e;
+  }
 }
 
 /** Banco da aplicação (inicializa, migra e semeia na primeira chamada). */

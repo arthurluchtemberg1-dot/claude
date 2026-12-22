@@ -167,7 +167,8 @@ export async function salvarTarefa(ator: Ator | null, entrada: unknown): Promise
     const t = await um<{ responsavel_id: string | null }>("select responsavel_id from tarefas where id = $1", [d.id]);
     if (!t) throw erros.naoEncontrado("Esta tarefa não existe mais.");
     antes = t.responsavel_id;
-    await q("update tarefas set titulo=$2, detalhe=$3, responsavel_id=$4, responsavel_nome=$5, ministerio_id=$6, prazo=$7 where id=$1", campos);
+    // Editada pela liderança, deixa de ser conteúdo de exemplo.
+    await q("update tarefas set titulo=$2, detalhe=$3, responsavel_id=$4, responsavel_nome=$5, ministerio_id=$6, prazo=$7, exemplo=false where id=$1", campos);
   } else {
     await q("insert into tarefas (id, titulo, detalhe, responsavel_id, responsavel_nome, ministerio_id, prazo, criado_por) values ($1,$2,$3,$4,$5,$6,$7,$8)", [...campos, eu.id]);
   }

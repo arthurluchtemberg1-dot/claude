@@ -2,17 +2,17 @@
 
 Importe de `@/components/ui` (índice) ou do arquivo. A fonte da verdade são os tipos. Contratos de dados: `CONTRATOS-SERVIDOR.md`.
 
-## 1. Pastas por agente
+## 1. Pastas por área
 
-| Agente | Rotas | Componentes próprios |
+| Área | Rotas | Componentes próprios |
 |---|---|---|
-| A | `(site)/page.tsx`, `primeira-vez`, `cultos`, `instalar`; manifest, `public/sw.js`, SEO | `src/components/{inicio,cultos,instalar,pwa}` |
+| A | `(site)/page.tsx`, `primeira-vez`, `cultos`, `instalar`; manifest, `src/components/pwa/sw.js` (servido em `/sw.js` por `src/app/sw.js/route.ts`), SEO | `src/components/{inicio,cultos,instalar,pwa}` |
 | B | `testemunhos`, `testemunhos/[id]`, `oracao`, `avisos`, `avisos/[id]`, `notificacoes` | `src/components/{testemunhos,oracao,avisos,notificacoes}` |
 | C | `servir`, `batismo`, `organizacao`, `perfil`, `privacidade` | `src/components/{servir,batismo,organizacao,perfil}` |
-| D | `src/app/admin/**` (inclusive o layout, hoje provisório) | `src/components/admin` |
+| D | `src/app/admin/**` (inclusive o layout) | `src/components/admin` |
 
-- As telas atuais dessas rotas usam `shell/Provisoria`: substitua o `page.tsx` inteiro. Quem terminar por último apaga `Provisoria.tsx`.
-- Não mude `src/components/{ui,shell,conta,sessao,marca}` nem `globals.css`. Faltou algo? Crie na sua pasta e registre no relatório. Exceções: A pode editar `metadata` em `src/app/layout.tsx` e colocar ali o registro do service worker.
+- Todas as telas já estão prontas. A divisão acima serve para achar onde cada coisa mora.
+- Não mude `src/components/{ui,shell,conta,sessao,marca}` nem `globals.css`. Faltou algo? Crie na sua pasta e registre no relatório. Exceção: `metadata` e o registro do service worker ficam em `src/app/layout.tsx`.
 
 ## 2. Convenções de layout
 
@@ -89,7 +89,7 @@ O conteúdo do modal é desmontado ao fechar (o estado interno zera). No celular
 `foto`: `hero louvor igreja joelhos voz maosOracao familia comunhao alegria`. `corte`: `retrato` | `faixa` | `auto`. `janela` é o arco com fio dourado (deixe 16px livres em volta). `prioridade` só na foto da primeira dobra; `decorativa` quando a legenda já diz tudo. `fotoChave` do banco: use `fotos[chave as NomeFoto] ?? fotos.igreja`.
 
 ### Estrutura
-- `CabecalhoPagina forma=`: `"imersivo"` (`foto`, `altura="alta|media"`), `"portal"` (`foto`, `invertido`), `"trio"` (`fotos` com três nomes), `"soleira"` (marrom, sem foto), `"simples"`. Comuns: `titulo`, `texto`, `acoes`, `children`. No imersivo e na soleira os botões são `claro` e `contorno`. Sugestão já aplicada nas provisórias: cultos e oração imersivo; testemunhos trio; servir, batismo e primeira-vez portal; instalar soleira; avisos, organização, perfil, notificações e privacidade simples.
+- `CabecalhoPagina forma=`: `"imersivo"` (`foto`, `altura="alta|media"`), `"portal"` (`foto`, `invertido`), `"trio"` (`fotos` com três nomes), `"soleira"` (marrom, sem foto), `"simples"`. Comuns: `titulo`, `texto`, `acoes`, `children`. No imersivo e na soleira os botões são `claro` e `contorno`. Sugestão de partida: cultos e oração imersivo; testemunhos trio; servir, batismo e primeira-vez portal; instalar soleira; avisos, organização, perfil, notificações e privacidade simples.
 - `Secao`: `titulo texto acao tom="creme|bege|escuro" arco id`. Com `id` serve de âncora (`/batismo#batizar`, `/servir#escala`).
 - `Card`: `tom="branco|bege|contorno|escuro"`, `forma="reto|arco"`, `semRespiro`, `interativo`, `como="li"`.
 - `Selo tom="neutro|espera|andamento|feito|alerta|claro" icone`. Status do domínio: `<Selo tom={TOM_STATUS[status]}>{ROTULO_STATUS_...[status]}</Selo>`. Conteúdo com `exemplo: true`: `<SeloExemplo />`, sempre visível.
@@ -103,7 +103,7 @@ O conteúdo do modal é desmontado ao fechar (o estado interno zera). No celular
 - Preferência "Letras maiores": `ControleFonte` (`@/components/shell/Fonte`), cookie `arca_fonte`. Variante CSS: `fonte-maior:`. C pode colocá-lo no perfil.
 - Sair: `const { sair, saindo } = useSair()` (`@/components/shell/useSair`). Ao excluir a conta chame também `limparCaches()` do mesmo arquivo. O logout envia `{ tipo: "LIMPAR_CACHES" }` ao service worker e apaga todos os caches: A precisa tolerar isso.
 - Menus: `src/components/shell/navegacao.ts`. Organização aparece para todos; o painel, só para admin.
-- Existe `(site)/loading.tsx`, então `redirect()` e `notFound()` podem acontecer depois do início do envio: funcionam no navegador, com status 200. Confira o papel antes de buscar dados.
+- Telas que sempre existem ficam em `(site)/(telas)` e `admin/(telas)`, onde há `loading.tsx`: ali um `redirect()` pode sair depois do início do envio, com status 200. O que pode não existir (`avisos/[id]`, `servir/[id]`, `testemunhos/[id]`, `admin/avisos/[id]`, `admin/ministerios/[id]`, `[...caminho]`) fica FORA de `(telas)` e sem `loading.tsx` acima: assim `notFound()` responde 404. Não mova. Confira o papel antes de buscar dados.
 - Erros: `(site)/error.tsx`, `(site)/not-found.tsx` (chame `notFound()`), `app/error.tsx`, `app/global-error.tsx`.
 
 ## 4. Antes de entregar

@@ -28,7 +28,7 @@ export async function csvPresencas(ator: Ator | null, cultoId: string, data: str
 }
 
 export async function csvMembros(ator: Ator | null): Promise<ArquivoCsv> {
-  const { itens } = await listarUsuarios(ator, { porPagina: 5000 });
+  const { itens } = await listarUsuarios(ator, { todos: true });
   return {
     nomeArquivo: `arca-membros-${dataSP(new Date())}.csv`,
     conteudo: gerarCsv(
@@ -40,7 +40,7 @@ export async function csvMembros(ator: Ator | null): Promise<ArquivoCsv> {
 
 /** Inscrições de voluntários com o andamento de cada uma. */
 export async function csvVoluntarios(ator: Ator | null): Promise<ArquivoCsv> {
-  const lista = await listarCandidaturas(ator);
+  const lista = await listarCandidaturas(ator, { todas: true });
   return {
     nomeArquivo: `arca-voluntarios-${dataSP(new Date())}.csv`,
     conteudo: gerarCsv(
@@ -53,7 +53,7 @@ export async function csvVoluntarios(ator: Ator | null): Promise<ArquivoCsv> {
 export async function csvSolicitacoes(ator: Ator | null, tipo?: string | null): Promise<ArquivoCsv> {
   exigirPapelDe(ator, "admin");
   if (tipo && !TIPOS_SOLICITACAO.includes(tipo as TipoSolicitacao)) throw erros.invalido("Este tipo de solicitação não existe.");
-  const lista = await listarSolicitacoes(ator, { tipo: (tipo as TipoSolicitacao) || null });
+  const lista = await listarSolicitacoes(ator, { tipo: (tipo as TipoSolicitacao) || null, todas: true });
   return {
     nomeArquivo: `arca-solicitacoes${tipo ? `-${tipo}` : ""}-${dataSP(new Date())}.csv`,
     conteudo: gerarCsv(

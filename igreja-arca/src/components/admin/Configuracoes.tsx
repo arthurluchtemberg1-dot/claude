@@ -16,9 +16,9 @@ import type { ContagemExemplos } from "@/server/admin";
 import type { Configuracoes } from "@/server/config";
 import type { Culto } from "@/server/cultos";
 import { ErroGeral } from "./Erro";
-import { comDdi, plural } from "./whatsapp";
+import { plural } from "./whatsapp";
 
-function BlocoConfig<K extends keyof Configuracoes>({ chaves, transformar, children }: { chaves: K[]; transformar?: Partial<Record<K, (v: string) => string>>; children: (campos: Record<string, string>) => ReactNode }) {
+function BlocoConfig<K extends keyof Configuracoes>({ chaves, children }: { chaves: K[]; children: (campos: Record<string, string>) => ReactNode }) {
   const { executar, enviando, erro, campos } = useAcao(acaoAtualizarConfig, { toastErro: false });
   return (
     <Formulario
@@ -26,10 +26,7 @@ function BlocoConfig<K extends keyof Configuracoes>({ chaves, transformar, child
       className="space-y-5"
       aoEnviar={(d) => {
         const e: Partial<Configuracoes> = {};
-        for (const k of chaves) {
-          const v = String(d.get(k) ?? "");
-          e[k] = (transformar?.[k]?.(v) ?? v) as Configuracoes[K];
-        }
+        for (const k of chaves) e[k] = String(d.get(k) ?? "") as Configuracoes[K];
         executar(e);
       }}
     >
@@ -66,12 +63,12 @@ export function FormularioEndereco({ cfg, mapa }: { cfg: Configuracoes; mapa: st
 /** 5511912345678 → 55 11 91234-5678, mais fácil de conferir. */
 function mostrarWhatsapp(n: string) {
   const m = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(n);
-  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : n ? `+${n}` : "";
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : n && !n.startsWith("+") ? `+${n}` : n;
 }
 
 export function FormularioContatos({ cfg }: { cfg: Configuracoes }) {
   return (
-    <BlocoConfig chaves={["whatsapp", "instagram", "instagramPastor", "emailContato"]} transformar={{ whatsapp: comDdi }}>
+    <BlocoConfig chaves={["whatsapp", "instagram", "instagramPastor", "emailContato"]}>
       {(c) => (
         <>
           <CampoTexto rotulo="WhatsApp da igreja" nome="whatsapp" type="tel" inputMode="tel" opcional defaultValue={mostrarWhatsapp(cfg.whatsapp)} placeholder="(11) 91234-5678" ajuda="Com DDD. Aparece no app para qualquer pessoa chamar." erro={c.whatsapp && "Confira o número: precisa do DDD, por exemplo (11) 91234-5678."} />
@@ -206,10 +203,10 @@ export function RemoverExemplos({ n, souDemo }: { n: ContagemExemplos; souDemo: 
               <p className="font-bold text-alerta">Vai embora</p>
               <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[0.9375rem]">
                 <li>{plural(n.avisos, "aviso", "avisos")} de exemplo</li>
-                <li>{plural(n.testemunhos, "testemunho fictício", "testemunhos fictícios")}</li>
+                <li>{plural(n.testemunhos, "testemunho fictício", "testemunhos fictícios")}, mesmo os que você corrigiu</li>
                 <li>{plural(n.pedidos, "pedido de oração", "pedidos de oração")} de exemplo</li>
                 <li>{plural(n.pessoas, "pessoa fictícia", "pessoas fictícias")}, com presenças, escalas e inscrições</li>
-                <li>As tarefas de exemplo</li>
+                <li>As tarefas de exemplo que ninguém editou</li>
               </ul>
             </div>
             <div>
@@ -217,7 +214,7 @@ export function RemoverExemplos({ n, souDemo }: { n: ContagemExemplos; souDemo: 
               <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[0.9375rem]">
                 <li>As contas de pessoas reais e tudo o que elas fizeram</li>
                 <li>Os cultos, os ministérios e estas configurações</li>
-                <li>O que a liderança já escreveu ou editou</li>
+                <li>Os avisos e as tarefas de exemplo que a liderança já editou</li>
               </ul>
             </div>
           </div>

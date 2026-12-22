@@ -6,8 +6,13 @@ const raiz = path.resolve(__dirname);
 // Nome desta build. O valor é embutido no código compilado: reiniciar ou ter várias instâncias não o muda.
 const versaoDaBuild = Date.now().toString(36);
 
+// Onde a build está sendo feita. Define de qual cabeçalho vem o IP de quem acessa (src/server/sessao.ts).
+const plataforma = process.env.NETLIFY ? "netlify" : process.env.VERCEL ? "vercel" : "";
+
 const nextConfig: NextConfig = {
-  env: { ARCA_VERSAO: versaoDaBuild },
+  env: { ARCA_VERSAO: versaoDaBuild, ARCA_PLATAFORMA: plataforma },
+  // O `next dev` criaria um AGENTS.md na raiz (agentUpgrade, abaixo, também).
+  agentRules: false,
   // O projeto vive dentro de outro repositório: fixamos a raiz para o Next não subir de pasta.
   turbopack: { root: raiz },
   outputFileTracingRoot: raiz,
@@ -17,6 +22,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/**": ["./db/**/*"], "/sw.js": ["./src/components/pwa/sw.js"] },
   poweredByHeader: false,
   experimental: {
+    agentUpgrade: false,
     serverActions: { bodySizeLimit: "2mb" },
   },
   async headers() {

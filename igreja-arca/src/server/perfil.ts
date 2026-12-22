@@ -2,12 +2,13 @@ import "server-only";
 import { z } from "zod";
 import { urlFoto } from "@/lib/caminho";
 import { q, tx, um, type Executor } from "@/lib/db";
-import { COMO_CONHECEU, nivel, type Papel, type PassoTrilha } from "@/lib/dominio";
-import { esquemaCadastro, exigirAtor, verificarSenha, type Ator } from "./auth";
+import { nivel, type Papel, type PassoTrilha } from "@/lib/dominio";
+import { conferirSenhaAtual, esquemaCadastro, exigirAtor, type Ator } from "./auth";
 import { meusEventos, type Aviso } from "./avisos";
 import { minhasPresencas, type Presenca } from "./cultos";
 import { erros, validar, v } from "./erros";
 import { exigirFotoMinha } from "./fotos";
+import { esquecerTentativas } from "./limites";
 import { minhasTarefas, type Tarefa } from "./organizacao";
 import { meusPedidos, type PedidoOracao } from "./oracao";
 import { minhasSolicitacoes, minhaTrilha, type PassoDaTrilha, type Solicitacao } from "./pastoral";
@@ -131,9 +132,8 @@ export async function meuPerfil(ator: Ator | null): Promise<MeuPerfil> {
 }
 
 const esquemaPerfil = esquemaCadastro
-  .pick({ nome: true, telefone: true, nascimento: true, jaBatizado: true, ministeriosInteresse: true })
+  .pick({ nome: true, telefone: true, nascimento: true, comoConheceu: true, jaBatizado: true, ministeriosInteresse: true })
   .extend({
-    comoConheceu: z.enum(COMO_CONHECEU).or(z.literal("")).optional().default(""),
     /** undefined mantém a foto; null remove; id troca (enviada antes em /api/fotos com uso=avatar). */
     fotoId: v.id.nullable().optional(),
   });
@@ -166,11 +166,11 @@ export async function garantirOutroAdmin(e: Executor, usuarioId: string): Promis
   }
 }
 
-/** Apaga a pessoa e tudo o que é dela: sessões, presenças, pedidos, testemunhos, fotos... */
+/** Apaga a pessoa e tudo o que é dela: sessões, presenças, pedidos, testemunhos, fotos, avisos que citam o nome... */
 export async function apagarUsuario(e: Executor, usuarioId: string): Promise<void> {
   const u = (await e.q<{ email: string }>("select email from usuarios where id = $1", [usuarioId]))[0];
   if (!u) return;
-  await e.q("delete from tentativas_login where chave in ($1, $2)", [`login:${u.email}`, `redefinir:${u.email}`]);
+  await esquecerTentativas(e, u.email, usuarioId);
   await e.q("update tarefas set responsavel_nome = '' where responsavel_id = $1", [usuarioId]);
   await e.q("delete from testemunhos where autor_id = $1", [usuarioId]);
   await e.q("delete from fotos where dono_id = $1 and uso <> 'aviso'", [usuarioId]);
@@ -180,8 +180,7 @@ export async function apagarUsuario(e: Executor, usuarioId: string): Promise<voi
 export async function excluirMinhaConta(ator: Ator | null, entrada: unknown): Promise<void> {
   const eu = exigirAtor(ator);
   const d = validar(z.object({ senha: z.string().min(1, "Digite a sua senha para confirmar."), confirmacao: z.literal("EXCLUIR", { error: "Escreva EXCLUIR para confirmar." }) }), entrada);
-  const u = await um<{ senha_hash: string }>("select senha_hash from usuarios where id = $1", [eu.id]);
-  if (!u || !(await verificarSenha(d.senha, u.senha_hash))) throw erros.invalido("A senha não confere.", { senha: "A senha não confere." });
+  await conferirSenhaAtual(eu, d.senha, "senha", "A senha não confere.");
   await tx(async (e) => {
     await garantirOutroAdmin(e, eu.id);
     await apagarUsuario(e, eu.id);

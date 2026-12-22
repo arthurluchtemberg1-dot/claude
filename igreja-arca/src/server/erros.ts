@@ -1,5 +1,10 @@
 import type { CodigoErro, Resultado } from "@/lib/dominio";
+import { arrumarTelefone, digitosComDdi } from "@/lib/telefone";
 import { z } from "zod";
+import { pt } from "zod/locales";
+
+// Mensagem padrão do zod, para o que não tem texto nosso, também em português.
+z.config(pt());
 
 /** Erro esperado, com mensagem pronta para mostrar à pessoa. */
 export class ErroApp extends Error {
@@ -22,14 +27,39 @@ export const erros = {
   limite: (msg = "Muitas tentativas em pouco tempo. Respire, espere alguns minutos e tente de novo.") => new ErroApp("limite", msg),
 };
 
+/** O que o PostgreSQL não guarda: o caractere nulo e meio emoji (substituto sem par). Devolve o caminho do campo. */
+function textoImpossivel(x: unknown, caminho = ""): string | null {
+  if (typeof x === "string") return /\0|\p{Surrogate}/u.test(x) ? caminho || "_" : null;
+  if (typeof x !== "object" || x === null) return null;
+  for (const [chave, valor] of Object.entries(x)) {
+    const aqui = caminho ? `${caminho}.${chave}` : chave;
+    if (textoImpossivel(chave)) return caminho || "_";
+    const achado = textoImpossivel(valor, aqui);
+    if (achado) return achado;
+  }
+  return null;
+}
+
+type Problema = z.core.$ZodIssue;
+/** Em "isto ou aquilo", a mensagem útil é a da primeira alternativa, não a genérica da união. */
+function mensagemDe(p: Problema): string {
+  const dentro = p.code === "invalid_union" ? p.errors[0]?.[0] : undefined;
+  return dentro ? mensagemDe(dentro) : p.message;
+}
+
 /** Valida a entrada com zod e devolve mensagens por campo em português. */
 export function validar<S extends z.ZodType>(esquema: S, entrada: unknown): z.infer<S> {
+  const ruim = textoImpossivel(entrada);
+  if (ruim) {
+    const msg = "Este texto tem um caractere que não conseguimos guardar. Apague e escreva de novo, por favor.";
+    throw new ErroApp("invalido", msg, { [ruim]: msg });
+  }
   const r = esquema.safeParse(entrada);
   if (r.success) return r.data;
   const campos: Record<string, string> = {};
   for (const issue of r.error.issues) {
     const chave = issue.path.map(String).join(".") || "_";
-    if (!campos[chave]) campos[chave] = issue.message;
+    if (!campos[chave]) campos[chave] = mensagemDe(issue);
   }
   const primeira = Object.values(campos)[0] ?? "Confira os campos e tente de novo.";
   throw new ErroApp("invalido", Object.keys(campos).length > 1 ? "Alguns campos precisam de atenção. Dá uma olhadinha?" : primeira, campos);
@@ -54,20 +84,8 @@ export const v = {
   telefone: z
     .string({ error: "Informe um telefone com DDD." })
     .trim()
-    .refine((t) => {
-      const d = t.replace(/\D/g, "");
-      return d.length >= 10 && d.length <= 13;
-    }, "Informe um telefone com DDD, por exemplo (11) 91234-5678."),
-  telefoneOpcional: z
-    .string()
-    .trim()
-    .refine((t) => {
-      if (!t) return true;
-      const d = t.replace(/\D/g, "");
-      return d.length >= 10 && d.length <= 13;
-    }, "Informe um telefone com DDD, por exemplo (11) 91234-5678.")
-    .optional()
-    .default(""),
+    .refine((t) => digitosComDdi(t) !== "", "Informe um telefone com DDD, por exemplo (11) 91234-5678.")
+    .transform(arrumarTelefone),
   email: z
     .string({ error: "Informe o seu e-mail." })
     .trim()

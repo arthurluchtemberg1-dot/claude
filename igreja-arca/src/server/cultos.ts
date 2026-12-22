@@ -300,7 +300,7 @@ const esquemaCulto = z.object({
 
 /**
  * Admin edita dia/horário/textos de um culto. Presenças e escalas futuras acompanham a
- * mudança de horário; se o dia da semana mudar, são canceladas e as pessoas avisadas.
+ * mudança de horário; se o dia da semana mudar ou o culto sair da agenda, são canceladas e as pessoas avisadas.
  */
 export async function atualizarCulto(ator: Ator | null, entrada: unknown): Promise<Culto> {
   exigirPapelDe(ator, "admin");
@@ -313,7 +313,8 @@ export async function atualizarCulto(ator: Ator | null, entrada: unknown): Promi
       "update cultos set nome=$2, dia_semana=$3, hora=$4, duracao_min=$5, resumo=$6, descricao=$7, para_quem=$8, ativo=$9, atualizado_em=$10 where id=$1",
       [d.id, d.nome, d.diaSemana, d.hora, d.duracaoMin, d.resumo, d.descricao, d.paraQuem, d.ativo, agora],
     );
-    const mudouDia = antes.diaSemana !== d.diaSemana || !d.ativo;
+    const saiu = !d.ativo;
+    const mudouDia = antes.diaSemana !== d.diaSemana || saiu;
     const mudouHora = antes.hora !== d.hora;
     if (!mudouDia && !mudouHora) return;
     const futuras = await e.q<{ id: string; usuario_id: string; data: string }>(
@@ -327,8 +328,10 @@ export async function atualizarCulto(ator: Ator | null, entrada: unknown): Promi
           {
             usuarioId: p.usuario_id,
             tipo: "culto",
-            titulo: `O ${d.nome} mudou de dia`,
-            texto: "Sua presença foi desmarcada por causa da mudança. Confira a nova data e confirme de novo, por favor.",
+            titulo: saiu ? `${d.nome}: não teremos o encontro de ${formatarDataLonga(p.data)}` : `O ${d.nome} mudou de dia`,
+            texto: saiu
+              ? "Este culto saiu da agenda por enquanto, e a sua presença foi desmarcada. Veja os outros cultos da semana: tem lugar pra você."
+              : "Sua presença foi desmarcada por causa da mudança. Confira a nova data e confirme de novo, por favor.",
             link: "/cultos",
             chave: `mudanca:${d.id}:${p.data}:${agora.getTime()}`,
           },
@@ -358,9 +361,11 @@ export async function atualizarCulto(ator: Ator | null, entrada: unknown): Promi
           usuarioId: s.usuario_id,
           tipo: "escala",
           titulo: mudouDia ? `A escala do ${d.nome} foi desmarcada` : `Sua escala agora é às ${formatarHora(d.hora)}`,
-          texto: mudouDia
-            ? `O culto de ${formatarDataLonga(s.data)} mudou, e a liderança vai montar uma nova escala.`
-            : `O ${d.nome} de ${formatarDataLonga(s.data)} mudou de horário. Confira se você ainda consegue servir.`,
+          texto: saiu
+            ? `O culto de ${formatarDataLonga(s.data)} saiu da agenda por enquanto. Obrigado pela disposição de servir.`
+            : mudouDia
+              ? `O culto de ${formatarDataLonga(s.data)} mudou, e a liderança vai montar uma nova escala.`
+              : `O ${d.nome} de ${formatarDataLonga(s.data)} mudou de horário. Confira se você ainda consegue servir.`,
           link: "/servir#escala",
           chave: `mudanca-escala:${s.id}:${agora.getTime()}`,
         },

@@ -19,7 +19,7 @@ const QUEM_VE: { oque: string; quem: string }[] = [
   { oque: "Foto do perfil", quem: "Quem tem conta no app." },
   { oque: "Presença nos cultos e eventos, acompanhantes e crianças", quem: "Você e os administradores. As crianças entram só como número, sem nome." },
   { oque: "Pedido de oração público", quem: "Qualquer pessoa. Quem não entrou na conta vê só o seu primeiro nome." },
-  { oque: "Pedido de oração reservado", quem: "Você, os líderes, os administradores e a equipe de intercessão." },
+  { oque: "Pedido de oração reservado", quem: "Você, os líderes, os administradores e a equipe de intercessão, formada por membros." },
   { oque: "Testemunho", quem: "Antes da aprovação, você e os administradores. Depois, qualquer pessoa, com o nome que você escolheu mostrar." },
   { oque: "O que você envia como anônimo", quem: "O texto aparece sem o seu nome. Os administradores sabem quem enviou, para poder cuidar." },
   { oque: "Inscrição para servir e pedidos à liderança", quem: "Você e os administradores." },
@@ -90,7 +90,7 @@ export default async function Pagina() {
               <strong>No dia a dia:</strong> presenças confirmadas, quantas pessoas e crianças vêm com você, pedidos de oração, comentários, testemunhos, inscrições para servir, escalas, passos da trilha, pedidos à liderança, a sua foto e os avisos que o app te envia.
             </p>
             <p>
-              <strong>Para manter a sua conta segura:</strong> quando você entrou, o tipo de navegador que usou e, nas tentativas de entrar ou recuperar a senha, o e-mail digitado e o endereço de internet do aparelho.
+              <strong>Para manter a sua conta segura:</strong> quando você entrou, o tipo de navegador que usou e, nas tentativas de criar conta, entrar ou recuperar a senha, o e-mail digitado e o endereço de internet do aparelho.
             </p>
             <p>Pedidos de oração, testemunhos e conversas falam de fé e, às vezes, de saúde e de família. A lei trata isso como dado sensível, e nós também. Conte só o que você se sentir à vontade para contar.</p>
           </Bloco>
@@ -137,8 +137,8 @@ export default async function Pagina() {
           </Bloco>
 
           <Bloco id="exclusao" titulo="Quando você exclui a conta">
-            <p>Na mesma hora, apagamos o seu perfil, a sua foto, as presenças, os pedidos, os comentários, os testemunhos, as inscrições, as escalas e os pedidos à liderança. Você sai de todos os aparelhos, e não dá para desfazer.</p>
-            <p>Duas coisas podem continuar por um tempo: os avisos internos que alguém da liderança já recebeu com o seu nome, como &ldquo;Fulano quer servir&rdquo;, e listas que um administrador tenha baixado antes. Se quiser que também sejam apagados, peça à liderança.</p>
+            <p>Na mesma hora, apagamos o seu perfil, a sua foto, as presenças, os pedidos, os comentários, os testemunhos, as inscrições, as escalas, os pedidos à liderança e os avisos do app que citavam o seu nome, inclusive os que a liderança já tinha recebido. Você sai de todos os aparelhos, e não dá para desfazer.</p>
+            <p>Só o app não alcança o que já saiu dele, como uma lista que um administrador tenha baixado antes. Se quiser que ela também seja apagada, peça à liderança.</p>
           </Bloco>
 
           <Bloco id="contato" titulo="Fale com a gente">

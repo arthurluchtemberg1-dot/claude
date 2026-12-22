@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { padraoBusca, sqlNormalizado } from "@/lib/busca";
 import { urlFoto } from "@/lib/caminho";
-import { novoId, q, um, type Parametro } from "@/lib/db";
+import { novoId, q, tx, um, type Parametro } from "@/lib/db";
 import { CATEGORIAS_AVISO, CATEGORIAS_COMUNHAO, ROTULO_CATEGORIA_AVISO, temPapel, type CategoriaAviso } from "@/lib/dominio";
 import { dataSP, formatarDataHora, instanteDe, partesSP } from "@/lib/tempo";
 import { gerarIcs, type ArquivoIcs } from "@/lib/ics";
@@ -242,13 +242,32 @@ export async function fixarAviso(ator: Ator | null, entrada: unknown): Promise<v
   if (!r.length) throw erros.naoEncontrado("Este aviso não existe mais.");
 }
 
+/** Apaga o aviso. Se era um encontro que ainda ia acontecer, quem confirmou presença fica sabendo. */
 export async function excluirAviso(ator: Ator | null, entrada: unknown): Promise<void> {
-  exigirPapelDe(ator, "admin");
+  const eu = exigirPapelDe(ator, "admin");
   const d = validar(z.object({ id: v.id }), entrada);
-  const r = await q<{ foto_id: string | null }>("delete from avisos where id = $1 returning foto_id", [d.id]);
-  if (!r.length) throw erros.naoEncontrado("Este aviso não existe mais.");
-  if (r[0]?.foto_id) await q("delete from fotos where id = $1 and not exists (select 1 from avisos where foto_id = $1)", [r[0].foto_id]);
-  await q("delete from notificacoes where chave = $1", [`aviso:${d.id}`]);
+  await tx(async (e) => {
+    const a = (await e.q<{ titulo: string; foto_id: string | null; evento_em: Date | null; vem_ai: boolean | null }>(`select a.titulo, a.foto_id, a.evento_em, ${FIM} > $2::timestamptz as vem_ai from avisos a where a.id = $1 for update`, [d.id, new Date()]))[0];
+    if (!a) throw erros.naoEncontrado("Este aviso não existe mais.");
+    const confirmados = await e.q<{ usuario_id: string }>("select usuario_id from aviso_interesses where aviso_id = $1 and usuario_id <> $2", [d.id, eu.id]);
+    await e.q("delete from avisos where id = $1", [d.id]);
+    if (a.foto_id) await e.q("delete from fotos where id = $1 and not exists (select 1 from avisos where foto_id = $1)", [a.foto_id]);
+    await e.q("delete from notificacoes where chave = $1 or starts_with(chave, $2)", [`aviso:${d.id}`, `aviso-data:${d.id}:`]);
+    if (!a.evento_em || !a.vem_ai) return;
+    for (const c of confirmados) {
+      await notificar(
+        {
+          usuarioId: c.usuario_id,
+          tipo: "aviso",
+          titulo: `Cancelado: ${a.titulo}`,
+          texto: `O encontro de ${formatarDataHora(a.evento_em)} não vai mais acontecer. Obrigado por ter confirmado. Fique de olho nos próximos.`,
+          link: "/avisos",
+          chave: `aviso-cancelado:${d.id}`,
+        },
+        e,
+      );
+    }
+  });
 }
 
 // ---------- Interesse / presença em eventos ----------

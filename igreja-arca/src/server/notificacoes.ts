@@ -13,6 +13,10 @@ export interface NovaNotificacao {
   link?: string;
   /** Chave de deduplicação: a mesma pessoa nunca recebe duas com a mesma chave. */
   chave?: string;
+  /** Obrigatório quando o texto traz o nome de alguém: se a pessoa excluir a conta, a notificação sai junto. */
+  sobreUsuarioId?: string;
+  /** Obrigatório quando o texto traz o título de um testemunho: apagado o testemunho, a notificação sai junto. */
+  testemunhoId?: string;
 }
 
 export interface Notificacao {
@@ -34,9 +38,9 @@ async function exec(e: Executor | undefined, sql: string, params: (string | Date
 export async function notificar(n: NovaNotificacao & { usuarioId: string }, e?: Executor): Promise<void> {
   await exec(
     e,
-    `insert into notificacoes (id, usuario_id, tipo, titulo, texto, link, chave) values ($1,$2,$3,$4,$5,$6,$7)
+    `insert into notificacoes (id, usuario_id, tipo, titulo, texto, link, chave, sobre_usuario_id, testemunho_id) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
      on conflict (usuario_id, chave) do nothing`,
-    [novoId(), n.usuarioId, n.tipo, n.titulo, n.texto ?? "", n.link ?? "", n.chave ?? null],
+    [novoId(), n.usuarioId, n.tipo, n.titulo, n.texto ?? "", n.link ?? "", n.chave ?? null, n.sobreUsuarioId ?? null, n.testemunhoId ?? null],
   );
 }
 
@@ -45,11 +49,11 @@ export async function notificarPapel(minimo: Papel, n: NovaNotificacao, opcoes: 
   const papeis = PAPEIS.slice(PAPEIS.indexOf(minimo));
   await exec(
     e,
-    `insert into notificacoes (id, usuario_id, tipo, titulo, texto, link, chave)
-     select md5(random()::text || u.id || clock_timestamp()::text), u.id, $1, $2, $3, $4, $5
+    `insert into notificacoes (id, usuario_id, tipo, titulo, texto, link, chave, sobre_usuario_id, testemunho_id)
+     select md5(random()::text || u.id || clock_timestamp()::text), u.id, $1, $2, $3, $4, $5, $8, $9
      from usuarios u where u.ativo and not u.exemplo and u.papel = any(string_to_array($6, ',')) and u.id <> $7
      on conflict (usuario_id, chave) do nothing`,
-    [n.tipo, n.titulo, n.texto ?? "", n.link ?? "", n.chave ?? null, papeis.join(","), opcoes.exceto ?? ""],
+    [n.tipo, n.titulo, n.texto ?? "", n.link ?? "", n.chave ?? null, papeis.join(","), opcoes.exceto ?? "", n.sobreUsuarioId ?? null, n.testemunhoId ?? null],
   );
 }
 

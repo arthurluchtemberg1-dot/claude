@@ -1,10 +1,12 @@
 import "server-only";
+import { isIP } from "node:net";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { temPapel, type Papel } from "@/lib/dominio";
 import { atorDoToken, DURACAO_SESSAO_DIAS, type Ator, type ContextoRequisicao } from "./auth";
 import { ErroApp } from "./erros";
+import { IP_DESCONHECIDO } from "./limites";
 
 export const NOME_COOKIE = "arca_sessao";
 
@@ -48,10 +50,35 @@ export async function apagarSessao(): Promise<void> {
   (await cookies()).delete(NOME_COOKIE);
 }
 
+/** Um endereço por aparelho ou rede: IPv6 vira o bloco /64, que é o que uma casa ou um celular recebe. */
+function normalizarIp(bruto: string | null | undefined): string | null {
+  const ip = (bruto ?? "").trim().replace(/^::ffff:(?=\d+\.)/i, "");
+  if (isIP(ip) === 4) return ip;
+  if (isIP(ip) !== 6) return null;
+  const [antes = "", depois] = ip.toLowerCase().split("%")[0]!.split("::");
+  const a = antes ? antes.split(":") : [];
+  const b = depois ? depois.split(":") : [];
+  const grupos = depois === undefined ? a : [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return `${grupos.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
+/**
+ * IP de quem pede, só de uma fonte que a pessoa não consegue forjar:
+ * - ARCA_PROXY_CONFIAVEL: nome do cabeçalho que o SEU proxy sempre sobrescreve (ex.: cf-connecting-ip). Em
+ *   x-forwarded-for vale o último endereço, que é o que o proxy mais próximo acrescentou;
+ * - Netlify: x-nf-client-connection-ip; Vercel: x-real-ip (a plataforma é detectada, inclusive na build).
+ * Fora disso, X-Forwarded-For pode ter sido escrito por qualquer um: o IP fica desconhecido e valem os limites sem IP.
+ */
+export function ipDaRequisicao(h: Headers, env: Record<string, string | undefined> = process.env, plataforma = process.env.ARCA_PLATAFORMA): string {
+  const explicito = env.ARCA_PROXY_CONFIAVEL?.trim().toLowerCase();
+  const cabecalho = explicito || (env.NETLIFY || plataforma === "netlify" ? "x-nf-client-connection-ip" : env.VERCEL || plataforma === "vercel" ? "x-real-ip" : "");
+  if (!/^[a-z0-9-]+$/.test(cabecalho)) return IP_DESCONHECIDO;
+  return normalizarIp(h.get(cabecalho)?.split(",").at(-1)) ?? IP_DESCONHECIDO;
+}
+
 export async function contextoRequisicao(): Promise<ContextoRequisicao> {
   const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0]?.trim() || h.get("x-real-ip") || "desconhecido";
-  return { ip: ip.slice(0, 80), userAgent: h.get("user-agent") ?? "" };
+  return { ip: ipDaRequisicao(h), userAgent: h.get("user-agent") ?? "" };
 }
 
 /** Defesa contra CSRF: quem escreve precisa vir da própria origem. */

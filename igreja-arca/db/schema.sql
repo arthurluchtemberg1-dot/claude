@@ -324,3 +324,90 @@ create table if not exists migracoes (
   nome text primary key,
   aplicado_em timestamptz not null default now()
 );
+
+-- ---------------------------------------------------------------------------
+-- 003
+-- ---------------------------------------------------------------------------
+
+-- Um pedido aberto por vez. Bancos antigos podem ter repetidos (dois toques no botão): o mais antigo
+-- continua valendo e os outros ficam marcados, sem apagar nem encerrar nada. A liderança vê e conclui todos.
+alter table candidaturas add column if not exists repetida boolean not null default false;
+update candidaturas c set repetida = true
+  from (select id, row_number() over (partition by usuario_id, ministerio_id order by criado_em, id) as n
+        from candidaturas where status in ('recebida','em_conversa') and not repetida) r
+  where r.id = c.id and r.n > 1;
+create unique index if not exists candidaturas_aberta_idx on candidaturas(usuario_id, ministerio_id)
+  where status in ('recebida','em_conversa') and not repetida;
+
+alter table solicitacoes_pastorais add column if not exists repetida boolean not null default false;
+update solicitacoes_pastorais s set repetida = true
+  from (select id, row_number() over (partition by usuario_id, tipo order by criado_em, id) as n
+        from solicitacoes_pastorais where status <> 'concluido' and not repetida) r
+  where r.id = s.id and r.n > 1;
+create unique index if not exists solicitacoes_aberta_idx on solicitacoes_pastorais(usuario_id, tipo)
+  where status <> 'concluido' and not repetida;
+
+-- Notificação que cita uma pessoa ou o título de um testemunho aponta para eles: apagou um, some a outra.
+alter table notificacoes add column if not exists sobre_usuario_id text references usuarios(id) on delete cascade;
+alter table notificacoes add column if not exists testemunho_id text references testemunhos(id) on delete cascade;
+create index if not exists notificacoes_sobre_idx on notificacoes(sobre_usuario_id) where sobre_usuario_id is not null;
+create index if not exists notificacoes_testemunho_idx on notificacoes(testemunho_id) where testemunho_id is not null;
+
+-- Notificações antigas: liga pelo texto. As que não encontram a pessoa ou o testemunho são justamente a
+-- sobra de quem já foi apagado, e saem.
+update notificacoes n set sobre_usuario_id = (
+    select u.id from usuarios u
+    where n.titulo in (u.nome || ' quer servir', u.nome || ' não vai poder servir')
+       or starts_with(n.texto, u.nome || ' acabou de criar uma conta')
+       or starts_with(n.texto, u.nome || ' pediu para redefinir a senha.')
+       or starts_with(n.texto, u.nome || ' enviou este pedido.')
+    order by u.criado_em limit 1)
+  where n.sobre_usuario_id is null
+    and ((n.tipo = 'servir' and n.titulo like '% quer servir' and n.link = '/admin/voluntarios')
+      or (n.tipo = 'escala' and n.titulo like '% não vai poder servir')
+      or (n.tipo = 'conta' and n.titulo in ('Chegou gente nova na família', 'Alguém precisa de ajuda com a senha'))
+      or (n.tipo = 'pastoral' and n.link like '/admin/solicitacoes%'));
+delete from notificacoes n
+  where n.sobre_usuario_id is null
+    and ((n.tipo = 'servir' and n.titulo like '% quer servir' and n.link = '/admin/voluntarios')
+      or (n.tipo = 'escala' and n.titulo like '% não vai poder servir')
+      or (n.tipo = 'conta' and n.titulo in ('Chegou gente nova na família', 'Alguém precisa de ajuda com a senha'))
+      or (n.tipo = 'pastoral' and n.link like '/admin/solicitacoes%'));
+update notificacoes n set testemunho_id = (
+    select t.id from testemunhos t
+    where n.link = '/testemunhos/' || t.id
+       or (n.tipo = 'moderacao' and starts_with(n.texto, '"' || t.titulo || '" aguarda aprovação'))
+       or (n.tipo = 'testemunho' and t.autor_id = n.usuario_id and starts_with(n.texto, '"' || t.titulo || '" ainda não foi publicado'))
+    order by t.criado_em desc limit 1)
+  where n.testemunho_id is null and (n.tipo = 'testemunho' or (n.tipo = 'moderacao' and n.link = '/admin/testemunhos'));
+delete from notificacoes n
+  where n.testemunho_id is null and (n.tipo = 'testemunho' or (n.tipo = 'moderacao' and n.link = '/admin/testemunhos'));
+
+-- Acesso só pelo servidor do app. No Supabase, os papéis anon e authenticated alcançam pela Data API qualquer
+-- tabela sem RLS. Aqui toda tabela liga o RLS sem nenhuma política (ninguém de fora lê nem escreve) e esses
+-- papéis perdem as permissões. Sem FORCE: o dono das tabelas, que é quem o app usa, continua com acesso total.
+-- TABELA NOVA ENTRA NESTA LISTA (test/migracao.test.ts confere).
+do $$
+declare
+  t text;
+  s text;
+  papel text;
+begin
+  foreach t in array array[
+    'usuarios','sessoes','tentativas_login','redefinicoes_senha','fotos','cultos','presencas','avisos','aviso_interesses',
+    'pedidos_oracao','oracoes','comentarios_oracao','testemunhos','testemunho_glorias','ministerios','ministerio_membros',
+    'candidaturas','escalas','solicitacoes_pastorais','trilha_passos','tarefas','notificacoes','configuracoes','migracoes'
+  ] loop
+    if not (select relrowsecurity from pg_class where oid = to_regclass(t)) then
+      execute format('alter table %I enable row level security', t);
+    end if;
+    for papel in select rolname from pg_roles where rolname in ('anon','authenticated') loop
+      execute format('revoke all on table %I from %I', t, papel);
+      -- Hoje nenhuma tabela usa sequência; se uma passar a usar, ela também fecha.
+      for s in select d.objid::regclass::text from pg_depend d join pg_class c on c.oid = d.objid and c.relkind = 'S'
+               where d.refobjid = to_regclass(t) loop
+        execute format('revoke all on sequence %s from %I', s, papel);
+      end loop;
+    end loop;
+  end loop;
+end $$;

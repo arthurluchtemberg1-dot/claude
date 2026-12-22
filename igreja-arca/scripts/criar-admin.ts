@@ -2,9 +2,9 @@ import { createInterface } from "node:readline/promises";
 import { descreverBanco, rodar } from "./ambiente";
 import { abrirBanco, migrar, novoId } from "@/lib/db";
 import { semearBase } from "@/lib/db/seed";
-import { SUFIXO_DEMO } from "@/server/admin";
-import { hashSenha } from "@/server/auth";
+import { hashSenha, invalidarLinks, SUFIXO_DEMO } from "@/server/auth";
 import { ErroApp, v } from "@/server/erros";
+import { esquecerTentativas } from "@/server/limites";
 import { z } from "zod";
 
 /**
@@ -32,6 +32,7 @@ rodar(async () => {
   const r = z.object({ nome: z.string().trim().min(3, "Informe o nome completo."), email: v.email, senha: v.senha }).safeParse({ nome, email, senha });
   if (!r.success) throw new ErroApp("invalido", r.error.issues.map((i) => i.message).join("\n"));
   const d = r.data;
+  if (d.email.endsWith(SUFIXO_DEMO)) throw new Error(`Use um e-mail de verdade: os que terminam em ${SUFIXO_DEMO} são de demonstração e não entram no app publicado.`);
 
   const banco = await abrirBanco();
   await migrar(banco);
@@ -42,6 +43,8 @@ rodar(async () => {
     if (existe) {
       await e.q("update usuarios set nome = $2, senha_hash = $3, papel = 'admin', ativo = true, exemplo = false, atualizado_em = now() where id = $1", [existe.id, d.nome, hash]);
       await e.q("delete from sessoes where usuario_id = $1", [existe.id]);
+      await invalidarLinks(e, existe.id);
+      await esquecerTentativas(e, d.email, existe.id);
     } else {
       await e.q("insert into usuarios (id, nome, email, senha_hash, papel, ja_membro, consentimento_em) values ($1,$2,$3,$4,'admin',true,now())", [novoId(), d.nome, d.email, hash]);
     }

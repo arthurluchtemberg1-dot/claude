@@ -199,7 +199,7 @@ export async function enviarTestemunho(ator: Ator | null, entrada: unknown): Pro
     );
     if (d.pedidoId) await e.q("update pedidos_oracao set testemunho_id = $2 where id = $1", [d.pedidoId, id]);
   });
-  await notificarPapel("admin", { tipo: "moderacao", titulo: "Tem testemunho novo esperando por você", texto: `"${d.titulo}" aguarda aprovação.`, link: "/admin/testemunhos" }, { exceto: eu.id });
+  await notificarPapel("admin", { tipo: "moderacao", titulo: "Tem testemunho novo esperando por você", texto: `"${d.titulo}" aguarda aprovação.`, link: "/admin/testemunhos", testemunhoId: id }, { exceto: eu.id });
   return { id };
 }
 
@@ -290,6 +290,7 @@ export async function moderarTestemunho(ator: Ator | null, entrada: unknown): Pr
           titulo: "O seu testemunho está no mural",
           texto: `"${t.titulo}" já pode ser lido pela família. Obrigado por contar o que Deus fez.`,
           link: `/testemunhos/${d.id}`,
+          testemunhoId: d.id,
         }
       : {
           usuarioId: t.autor_id,
@@ -297,6 +298,7 @@ export async function moderarTestemunho(ator: Ator | null, entrada: unknown): Pr
           titulo: "Vamos conversar sobre o seu testemunho?",
           texto: d.motivo ? `"${t.titulo}" ainda não foi publicado. Recado da liderança: ${d.motivo}` : `"${t.titulo}" ainda não foi publicado. Procure a liderança, a gente quer te ouvir.`,
           link: "/perfil",
+          testemunhoId: d.id,
         },
   );
 }
@@ -314,7 +316,7 @@ export async function destacarTestemunho(ator: Ator | null, entrada: unknown): P
   });
 }
 
-/** O admin pode corrigir texto e categoria (também do conteúdo de exemplo). */
+/** O admin pode corrigir texto e categoria. Um exemplo corrigido continua sendo exemplo: a história segue fictícia. */
 export async function editarTestemunho(ator: Ator | null, entrada: unknown): Promise<void> {
   exigirPapelDe(ator, "admin");
   const d = validar(esquemaTestemunho.pick({ titulo: true, categoria: true, historia: true, versiculo: true, versiculoRef: true }).extend({ id: v.id }), entrada);

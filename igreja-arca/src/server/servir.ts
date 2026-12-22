@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { urlFoto } from "@/lib/caminho";
-import { novoId, q, tx, um } from "@/lib/db";
+import { ehDuplicado, novoId, q, tx, um } from "@/lib/db";
 import { STATUS_CANDIDATURA, temPapel, type Papel, type StatusCandidatura, type StatusEscala } from "@/lib/dominio";
 import { dataSP, formatarDataLonga, formatarHora, ocorrenciaNaData, proximasOcorrencias, type Ocorrencia } from "@/lib/tempo";
 import { exigirAtor, exigirPapelDe, type Ator } from "./auth";
@@ -245,20 +245,19 @@ export async function candidatar(ator: Ator | null, entrada: unknown): Promise<{
   if (!m || !m.ativo) throw erros.naoEncontrado("Este ministério não está recebendo inscrições.");
   if (!m.vagasAbertas) throw erros.invalido(`${m.nome} está com a equipe completa agora. Que tal conhecer outro ministério?`);
   if (await um("select 1 from ministerio_membros where ministerio_id = $1 and usuario_id = $2", [m.id, eu.id])) throw erros.conflito(`Você já faz parte da equipe: ${m.nome}.`);
+  const jaRecebida = () => erros.conflito("Já recebemos a sua inscrição para este ministério. Acompanhe por aqui, logo alguém fala com você.");
   if (await um("select 1 from candidaturas where usuario_id = $1 and ministerio_id = $2 and status in ('recebida','em_conversa')", [eu.id, m.id])) {
-    throw erros.conflito("Já recebemos a sua inscrição para este ministério. Acompanhe por aqui, logo alguém fala com você.");
+    throw jaRecebida();
   }
   const id = novoId();
-  await q("insert into candidaturas (id, usuario_id, ministerio_id, disponibilidade, experiencia, motivo, telefone) values ($1,$2,$3,$4::jsonb,$5,$6,$7)", [
-    id,
-    eu.id,
-    m.id,
-    JSON.stringify(d.disponibilidade),
-    d.experiencia,
-    d.motivo,
-    d.telefone,
-  ]);
-  await notificarPapel("admin", { tipo: "servir", titulo: `${eu.nome} quer servir`, texto: `Nova inscrição para ${m.nome}.`, link: "/admin/voluntarios" }, { exceto: eu.id });
+  // Dois toques no botão ao mesmo tempo: o índice de inscrição aberta deixa passar só uma.
+  const nova = await q(
+    `insert into candidaturas (id, usuario_id, ministerio_id, disponibilidade, experiencia, motivo, telefone) values ($1,$2,$3,$4::jsonb,$5,$6,$7)
+     on conflict (usuario_id, ministerio_id) where status in ('recebida','em_conversa') and not repetida do nothing returning id`,
+    [id, eu.id, m.id, JSON.stringify(d.disponibilidade), d.experiencia, d.motivo, d.telefone],
+  );
+  if (!nova.length) throw jaRecebida();
+  await notificarPapel("admin", { tipo: "servir", titulo: `${eu.nome} quer servir`, texto: `Nova inscrição para ${m.nome}.`, link: "/admin/voluntarios", sobreUsuarioId: eu.id }, { exceto: eu.id });
   return { id };
 }
 
@@ -276,11 +275,11 @@ export async function cancelarCandidatura(ator: Ator | null, entrada: unknown): 
   if (!r.length) throw erros.naoEncontrado("Não encontramos essa inscrição em aberto.");
 }
 
-export async function listarCandidaturas(ator: Ator | null, f: { status?: StatusCandidatura | null; ministerioId?: string | null } = {}): Promise<CandidaturaAdmin[]> {
+export async function listarCandidaturas(ator: Ator | null, f: { status?: StatusCandidatura | null; ministerioId?: string | null; /** Exportação: sem o corte de 500 da tela. */ todas?: boolean } = {}): Promise<CandidaturaAdmin[]> {
   exigirPapelDe(ator, "admin");
   const cultos = await listarCultos({ incluirInativos: true });
   const linhas = await q<LinhaCandidatura>(
-    `${SQL_CAND} where ($1 = '' or c.status = $1) and ($2 = '' or c.ministerio_id = $2) order by (c.status in ('recebida','em_conversa')) desc, c.criado_em desc limit 500`,
+    `${SQL_CAND} where ($1 = '' or c.status = $1) and ($2 = '' or c.ministerio_id = $2) order by (c.status in ('recebida','em_conversa')) desc, c.criado_em desc ${f.todas ? "" : "limit 500"}`,
     [f.status ?? "", f.ministerioId ?? ""],
   );
   return linhas.map((l) => ({ ...paraCandidatura(l, cultos), usuarioId: l.usuario_id, nome: l.nome, email: l.email, papel: l.papel }));
@@ -313,6 +312,9 @@ export async function atualizarCandidatura(ator: Ator | null, entrada: unknown):
     };
     const t = textos[d.status];
     await notificar({ usuarioId: c.usuario_id, tipo: "servir", titulo: t.titulo, texto: d.recado ? `${t.texto} Recado: ${d.recado}` : t.texto, link: "/servir#minhas-inscricoes" }, e);
+  }).catch((x: unknown) => {
+    // Reabrir uma inscrição antiga quando a pessoa já mandou outra.
+    throw ehDuplicado(x) ? erros.conflito("Esta pessoa já tem outra inscrição aberta para este ministério. Cuide por ela.") : x;
   });
 }
 
@@ -449,6 +451,6 @@ export async function responderEscala(ator: Ator | null, entrada: unknown): Prom
   if (!e) throw erros.naoEncontrado("Esta escala não existe mais ou o culto já começou.");
   if (d.resposta === "recusada" && e.criado_por && e.criado_por !== eu.id) {
     const m = await obterMinisterio(e.ministerio_id);
-    await notificar({ usuarioId: e.criado_por, tipo: "escala", titulo: `${eu.nome} não vai poder servir`, texto: `${m?.nome ?? "Escala"}, ${formatarDataLonga(e.data)}. Que tal convidar outra pessoa da equipe?`, link: "/organizacao#escalas", chave: `escala-recusada:${d.id}` });
+    await notificar({ usuarioId: e.criado_por, tipo: "escala", titulo: `${eu.nome} não vai poder servir`, texto: `${m?.nome ?? "Escala"}, ${formatarDataLonga(e.data)}. Que tal convidar outra pessoa da equipe?`, link: "/organizacao#escalas", chave: `escala-recusada:${d.id}`, sobreUsuarioId: eu.id });
   }
 }

@@ -4,14 +4,13 @@ import { padraoBusca, sqlNormalizado } from "@/lib/busca";
 import { urlFoto } from "@/lib/caminho";
 import { q, tx, um } from "@/lib/db";
 import { nivel, PAPEIS, ROTULO_PAPEL, type Papel } from "@/lib/dominio";
-import { exigirPapelDe, type Ator } from "./auth";
+import { exigirPapelDe, SUFIXO_DEMO, type Ator } from "./auth";
 import { proximoCulto } from "./cultos";
 import { erros, validar, v } from "./erros";
 import { notificar } from "./notificacoes";
 import { apagarUsuario, garantirOutroAdmin } from "./perfil";
 
-/** Contas criadas pelo seed de demonstração. */
-export const SUFIXO_DEMO = "@igrejaarca.exemplo";
+export { SUFIXO_DEMO };
 
 // ---------- Números da casa ----------
 
@@ -118,13 +117,15 @@ export interface FiltroUsuarios {
   busca?: string;
   papel?: Papel | null;
   pagina?: number;
-  porPagina?: number; // padrão 50, máx. 5000 (exportação)
+  porPagina?: number; // padrão 50, máx. 200
+  /** Exportação: todo mundo de uma vez. */
+  todos?: boolean;
 }
 
 export async function listarUsuarios(ator: Ator | null, f: FiltroUsuarios = {}): Promise<{ itens: UsuarioAdmin[]; total: number; pagina: number; temMais: boolean }> {
   const eu = exigirPapelDe(ator, "admin");
-  const porPagina = Math.min(Math.max(Math.trunc(f.porPagina ?? 50) || 50, 1), 5000);
-  const pagina = Math.max(Math.trunc(f.pagina ?? 1) || 1, 1);
+  const porPagina = Math.min(Math.max(Math.trunc(f.porPagina ?? 50) || 50, 1), 200);
+  const pagina = f.todos ? 1 : Math.max(Math.trunc(f.pagina ?? 1) || 1, 1);
   const papel = f.papel && PAPEIS.includes(f.papel) ? f.papel : "";
   const onde = `($1 = '' or u.papel = $1) and ($2 = '' or ${sqlNormalizado("u.nome || ' ' || u.email || ' ' || u.telefone")} like $2)`;
   const params = [papel, f.busca?.trim() ? padraoBusca(f.busca) : ""];
@@ -133,13 +134,13 @@ export async function listarUsuarios(ator: Ator | null, f: FiltroUsuarios = {}):
     `select u.id, u.nome, u.email, u.telefone, u.papel, u.ativo, u.foto_id, u.nascimento, u.como_conheceu, u.ja_membro, u.ja_batizado, u.exemplo, u.criado_em,
        coalesce((select jsonb_agg(m.nome order by m.ordem) from ministerios m where jsonb_exists(u.ministerios_interesse, m.id)), '[]'::jsonb) as ministerios_interesse,
        coalesce((select jsonb_agg(m.nome order by m.ordem) from ministerio_membros mm join ministerios m on m.id = mm.ministerio_id where mm.usuario_id = u.id), '[]'::jsonb) as ministerios
-     from usuarios u where ${onde} order by u.criado_em desc, u.id limit ${porPagina} offset ${(pagina - 1) * porPagina}`,
+     from usuarios u where ${onde} order by u.criado_em desc, u.id ${f.todos ? "" : `limit ${porPagina} offset ${(pagina - 1) * porPagina}`}`,
     params,
   );
   return {
     total,
     pagina,
-    temMais: pagina * porPagina < total,
+    temMais: !f.todos && pagina * porPagina < total,
     itens: linhas.map((l) => ({
       id: l.id,
       nome: l.nome,
@@ -222,9 +223,8 @@ export async function removerExemplos(ator: Ator | null, entrada: unknown): Prom
     }
     const pessoas = await e.q<{ id: string }>("select id from usuarios where (exemplo or ($1::boolean and email like $2)) and id <> $3", [d.incluirContasDemo, `%${SUFIXO_DEMO}`, eu.id]);
     for (const p of pessoas) await apagarUsuario(e, p.id);
-    // Lembretes que apontavam para avisos e testemunhos que não existem mais.
+    // Lembretes que apontavam para avisos que não existem mais.
     await e.q("delete from notificacoes n where n.link like '/avisos/%' and not exists (select 1 from avisos a where n.link = '/avisos/' || a.id)");
-    await e.q("delete from notificacoes n where n.link like '/testemunhos/%' and not exists (select 1 from testemunhos t where n.link = '/testemunhos/' || t.id)");
     return { removidos: removidos + pessoas.length };
   });
 }

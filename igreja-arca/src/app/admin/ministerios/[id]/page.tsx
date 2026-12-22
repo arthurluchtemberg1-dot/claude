@@ -13,7 +13,7 @@ export default async function EditarMinisterio({ params }: { params: Promise<{ i
   const eu = await exigirPapelNaPagina("admin", `/admin/ministerios/${id}`);
   const m = await obterMinisterio(id);
   if (!m) notFound();
-  const [equipe, { itens }] = await Promise.all([listarEquipe(eu, id), listarUsuarios(eu, { porPagina: 5000 })]);
+  const [equipe, { itens }] = await Promise.all([listarEquipe(eu, id), listarUsuarios(eu, { todos: true })]);
   const pessoas = itens
     .filter((u) => u.ativo && !u.exemplo)
     .map((u) => ({ id: u.id, nome: u.nome, email: u.email }))

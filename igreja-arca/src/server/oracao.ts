@@ -126,7 +126,7 @@ export async function listarPedidos(ator: Ator | null, f: FiltroPedidos = {}): P
   return linhas.map((l) => paraPedido(l, ator));
 }
 
-/** Pedidos privados: só liderança e equipe de intercessão. */
+/** Pedidos privados: só liderança e equipe de intercessão (de membro em diante). */
 export async function listarPedidosPrivados(ator: Ator | null, incluirRespondidos = false): Promise<PedidoOracao[]> {
   if (!podeVerPrivados(exigirAtor(ator))) throw erros.semPermissao("Estes pedidos são guardados pela liderança e pela equipe de intercessão.");
   const linhas = await q<Linha>(
@@ -217,7 +217,7 @@ async function avisarIntercessao(autorId: string, pedidoId: string, privado: boo
     chave: `pedido:${pedidoId}`,
   };
   await notificarPapel("lider", aviso, { exceto: autorId });
-  const equipe = await q<{ usuario_id: string }>("select usuario_id from ministerio_membros where ministerio_id = 'intercessao' and usuario_id <> $1", [autorId]);
+  const equipe = await q<{ usuario_id: string }>("select mm.usuario_id from ministerio_membros mm join usuarios u on u.id = mm.usuario_id where mm.ministerio_id = 'intercessao' and mm.usuario_id <> $1 and u.ativo and u.papel <> 'visitante'", [autorId]);
   for (const m of equipe) await notificar({ ...aviso, usuarioId: m.usuario_id });
 }
 
