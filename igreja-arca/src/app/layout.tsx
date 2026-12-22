@@ -63,7 +63,7 @@ export default async function LayoutRaiz({ children }: { children: ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_CAPTURA }} />
         {/* Sem JavaScript o React não troca o "carregando" pela tela que já chegou no mesmo HTML: o CSS troca. */}
         <noscript>
-          <style>{`@layer base{div[hidden][id^="S:"]{display:block!important}}[data-esqueleto]{display:none!important}body{display:flex;flex-direction:column}main,footer,body>*{flex-shrink:0}.conteudo{min-height:0!important}div[id^="S:"]{order:1}footer{order:2}`}</style>
+          <style>{`@layer base{div[hidden][id^="S:"]{display:block!important}}[data-esqueleto]{display:none!important}body{display:flex;flex-direction:column}main,footer,body>*{flex-shrink:0}.conteudo{min-height:0!important}div[id^="S:"]{order:1}footer{order:2}.topo{position:absolute!important}body:has(div[id^="S:"] [data-topo="escuro"]) .conteudo{padding-top:0!important}`}</style>
         </noscript>
         <PularConteudo />
         <Provedores fonteMaior={fonteMaior}>

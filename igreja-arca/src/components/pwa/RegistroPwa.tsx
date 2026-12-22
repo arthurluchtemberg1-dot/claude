@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useFonteMaior } from "@/components/shell/Fonte";
 import { COOKIE_FONTE } from "@/components/shell/preferencias";
 import { Botao } from "@/components/ui/Botao";
+import { CHAVE_VISITADAS } from "./captura";
 import { telaPublica } from "./rotas";
 
 const assinarRede = (cb: () => void) => {
@@ -19,6 +20,41 @@ const assinarRede = (cb: () => void) => {
 export function useOnline(): boolean {
   return useSyncExternalStore(assinarRede, () => navigator.onLine, () => true);
 }
+
+const avisar = (m: { caminho: string; arquivos?: string[] }) => {
+  const ativo = navigator.serviceWorker.controller;
+  if (ativo) ativo.postMessage({ tipo: "VISITOU", ...m });
+  else navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ tipo: "VISITOU", ...m })).catch(() => undefined);
+};
+
+/**
+ * Guarda a tela de agora e as que ficaram esperando na aba: na primeira visita o service worker ainda está se
+ * instalando, e SCRIPT_CAPTURA anota cada caminho antes mesmo de a tela ficar pronta.
+ */
+function anotarVisita(caminho: string) {
+  navigator.serviceWorker.ready
+    .then((r) => {
+      let fila: unknown = null;
+      try {
+        fila = JSON.parse(sessionStorage.getItem(CHAVE_VISITADAS) ?? "[]");
+        sessionStorage.removeItem(CHAVE_VISITADAS);
+      } catch {
+        // Sem armazenamento, vale ao menos a tela de agora.
+      }
+      for (const c of new Set([...(Array.isArray(fila) ? fila.map(String).filter(telaPublica) : []), caminho])) r.active?.postMessage({ tipo: "VISITOU", caminho: c });
+    })
+    .catch(() => undefined);
+}
+
+const arquivosDaTela = () => [
+  ...new Set(
+    performance
+      .getEntriesByType("resource")
+      .map((x) => new URL(x.name))
+      .filter((u) => u.origin === window.location.origin && /^\/(_next\/static|img|icons)\//.test(u.pathname))
+      .map((u) => u.pathname),
+  ),
+];
 
 /** Registra o service worker, avisa sobre versão nova e mostra quando a internet cai. */
 export function RegistroPwa() {
@@ -55,22 +91,24 @@ export function RegistroPwa() {
     return () => document.removeEventListener("visibilitychange", aoVoltar);
   }, []);
 
-  // Cada tela pública visitada é guardada (em cópia de visitante) depois que a pessoa já está nela.
+  // Cada tela pública visitada é guardada (em cópia de visitante) na hora, mesmo que a pessoa só passe por ela.
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator) || !telaPublica(caminho) || !navigator.onLine) return;
-    const t = window.setTimeout(() => {
-      navigator.serviceWorker.ready
-        .then((r) => {
-          const arquivos = performance
-            .getEntriesByType("resource")
-            .map((x) => new URL(x.name))
-            .filter((u) => u.origin === window.location.origin && /^\/(_next\/static|img|icons)\//.test(u.pathname))
-            .map((u) => u.pathname);
-          r.active?.postMessage({ tipo: "VISITOU", caminho, arquivos: [...new Set(arquivos)] });
-        })
-        .catch(() => undefined);
-    }, 1500);
-    return () => window.clearTimeout(t);
+    anotarVisita(caminho);
+    // As fotos vão depois, quando já carregaram, ou na saída.
+    let enviado = false;
+    const arquivos = () => {
+      if (enviado) return;
+      enviado = true;
+      avisar({ caminho, arquivos: arquivosDaTela() });
+    };
+    const t = window.setTimeout(arquivos, 1500);
+    window.addEventListener("pagehide", arquivos);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("pagehide", arquivos);
+      arquivos();
+    };
   }, [caminho]);
 
   // A cópia guardada é de visitante: as "Letras maiores" voltam pela preferência do aparelho.
